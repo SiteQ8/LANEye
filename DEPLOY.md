@@ -7,7 +7,7 @@
 ```bash
 git clone https://github.com/SiteQ8/LANEye.git
 cd LANEye
-docker-compose up -d
+docker compose up -d
 ```
 
 The container uses the network of the host, because ARP has to leave from the real network card. The API is then at http://localhost:8000.
@@ -17,12 +17,12 @@ The container uses the network of the host, because ARP has to leave from the re
 Prometheus runs in a network of its own, so LANEye has to be open to it. Set `server.host` to `0.0.0.0` and a token in `config.yaml`, put the same token in `prometheus.yml`, then:
 
 ```bash
-docker-compose --profile monitoring up -d
+docker compose --profile monitoring up -d
 ```
 
 | What | Where |
 |---|---|
-| Grafana | http://localhost:3001, account `admin`, password `admin`: change it on the first sign in |
+| Grafana | http://localhost:3001, account `admin`, password `admin`: change it on the first sign-in |
 | Prometheus | http://localhost:9090 |
 
 ### With Elasticsearch and Kibana
@@ -30,7 +30,7 @@ docker-compose --profile monitoring up -d
 Set `elk.enabled` to `true` in `config.yaml`, then:
 
 ```bash
-docker-compose --profile elk up -d
+docker compose --profile elk up -d
 ```
 
 | What | Where |
@@ -64,7 +64,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now laneye
 ```
 
-To reach it from another machine, set a token as [the README](README.md#from-another-machine) shows. With a proxy on the same machine that has TLS and a sign in, leave `server.host` as it is, set the token, and let the proxy add it. In nginx:
+To reach it from another machine, set a token as [the README](README.md#from-another-machine) shows. With a proxy on the same machine that has TLS and a sign-in, leave `server.host` as it is, set the token, and let the proxy add it. In nginx:
 
 ```nginx
 location / {

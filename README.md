@@ -11,14 +11,14 @@
 
 LANEye watches one subnet. Every minute it asks each address whether a host is there, keeps what it finds in a local database, and sends a message when a new host appears or a known one stops answering.
 
-It is a Python server that answers through an API. [The demo page](https://siteq8.github.io/LANEye/) shows how the results read, with made up hosts: it scans nothing.
+It is a Python server that answers through an API. [The demo page](https://siteq8.github.io/LANEye/) shows how the results read, with made-up hosts: it scans nothing.
 
 <a href="https://siteq8.github.io/LANEye/"><img src="docs/about/shot-en.webp" width="820" alt="The demo: a square for each address of the subnet, lit where a host answers, beside the count of hosts and what changed lately"></a>
 
 ## What it does
 
 - **Finds hosts.** It sends an ARP request to every address of the subnet, then pings the addresses ending in .1 and .254 if they did not answer.
-- **Names them.** The maker comes from the first half of the MAC address, looked up in a short built in list, and the name from reverse DNS. A maker that is not on the list is shown as Unknown.
+- **Names them.** The maker comes from the first half of the MAC address, looked up in a short built-in list, and the name from reverse DNS. A maker that is not on the list is shown as Unknown.
 - **Remembers them.** A SQLite file keeps each host with the first and last time it was seen, and an event each time its state changes.
 - **Sends messages** to Telegram, Slack, Discord, email or a webhook of your own.
 - **Passes results on.** Prometheus can read the counts from `/metrics`, and every scan can also be sent to Elasticsearch.
@@ -33,7 +33,7 @@ With Docker:
 git clone https://github.com/SiteQ8/LANEye.git
 cd LANEye
 # set the interface and the subnet in config.yaml first
-docker-compose up -d
+docker compose up -d
 ```
 
 Without Docker, with Python 3.9 or later:
@@ -54,13 +54,13 @@ curl http://localhost:8000/api/hosts?status=online
 curl http://localhost:8000/api/export/csv -o hosts.csv
 ```
 
-Prometheus with Grafana, or Elasticsearch with Kibana, start beside it with `docker-compose --profile monitoring up -d` and `docker-compose --profile elk up -d`. [DEPLOY.md](DEPLOY.md) has the addresses and a service file for systemd.
+Prometheus with Grafana, or Elasticsearch with Kibana, start beside it with `docker compose --profile monitoring up -d` and `docker compose --profile elk up -d`. [DEPLOY.md](DEPLOY.md) has the addresses and a service file for systemd.
 
 ## Settings
 
 They are in [config.yaml](config.yaml), where each line says what it does. The ones to change first:
 
-| Setting | As it comes | What it does |
+| Setting | Default | What it does |
 |---|---|---|
 | `scanning.interface` | `eth0` | The network card the requests leave from |
 | `scanning.subnet` | `192.168.1.0/24` | The addresses to look over |
@@ -73,7 +73,7 @@ They are in [config.yaml](config.yaml), where each line says what it does. The o
 
 ## From another machine
 
-As it comes, LANEye answers its own machine only. To open it to the network, make a token, put it in `server.token`, and set `server.host` to `0.0.0.0`. It does not start on an open address without one.
+Out of the box, LANEye answers its own machine only. To open it to the network, make a token, put it in `server.token`, and set `server.host` to `0.0.0.0`. It does not start on an open address without one.
 
 ```bash
 python3 -c "import secrets; print(secrets.token_urlsafe(32))"
