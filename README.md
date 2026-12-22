@@ -42,8 +42,10 @@ Without Docker, with Python 3.9 or later:
 sudo apt install libpcap-dev
 pip install -r requirements.txt
 # in config.yaml, set database.path to a file you can write to, such as laneye.db
-sudo uvicorn main:app --host 127.0.0.1 --port 8000
+sudo python3 -m laneye
 ```
+
+`pip install .` gives the same as a command, `laneye`. It reads `config.yaml` in the folder you start it from, or the file you name in `LANEYE_CONFIG`.
 
 Then open http://localhost:8000/docs, where every call of the API can be tried from the browser.
 
@@ -64,8 +66,21 @@ They are in [config.yaml](config.yaml), where each line says what it does. The o
 | `scanning.subnet` | `192.168.1.0/24` | The addresses to look over |
 | `scanning.interval` | `60` | Seconds between scans |
 | `database.path` | `/data/laneye.db` | Where the hosts are kept |
+| `server.host` | `127.0.0.1` | The address it answers on. `0.0.0.0` opens it to the network and needs a token |
+| `server.token` | empty | Once it is set, every call has to carry it |
 | `notifications.channels` | telegram, slack, webhook | The channels to use, once each is filled in |
 | `elk.enabled` | `false` | Whether each scan is sent to Elasticsearch |
+
+## From another machine
+
+As it comes, LANEye answers its own machine only. To open it to the network, make a token, put it in `server.token`, and set `server.host` to `0.0.0.0`. It does not start on an open address without one.
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+curl -H "Authorization: Bearer the-token" http://192.168.1.5:8000/api/hosts
+```
+
+On `/docs` the button Authorize takes the token. A web page on another address may call the API only when `server.origins` names it.
 
 ## The API
 
@@ -84,7 +99,7 @@ They are in [config.yaml](config.yaml), where each line says what it does. The o
 
 ## Limits
 
-- **There is no sign in.** Anyone who can reach the port can start a scan or delete a host, so keep it on localhost, or behind a proxy that asks who is there.
+- There is one token and no accounts. Whoever has it can start a scan or delete a host, and it travels in the clear, so put a proxy with TLS in front on a network you do not trust.
 - It covers the subnet it is plugged into. ARP does not cross a router, and a host that is asleep or silent is reported as gone.
 - It has no web interface of its own yet. `frontend/` holds the start of one in React, and the page in `docs/` is a demo.
 - The hosts in the demo are samples that only show how the tool works.
@@ -95,12 +110,11 @@ Scanning a network that is not yours may be an offence. Run LANEye only on netwo
 
 | File | What it does |
 |---|---|
-| `main.py` | The server: the scan in the background, the API and the WebSocket |
-| `scanner.py` | ARP, ping, makers and names |
-| `database.py` | The SQLite tables |
-| `notifications.py` | The five message channels |
-| `exporters.py` | Elasticsearch, Prometheus and InfluxDB; the server uses the first two |
-| `laneye/` | The same files as a package |
+| `laneye/main.py` | The server: the scan in the background, the API and the WebSocket |
+| `laneye/scanner.py` | ARP, ping, makers and names |
+| `laneye/database.py` | The SQLite tables |
+| `laneye/notifications.py` | The five message channels |
+| `laneye/exporters.py` | Elasticsearch, Prometheus and InfluxDB; the server uses the first two |
 | `tests/` | `pip install -e ".[dev]"`, then `pytest tests/` |
 
 [architecture.md](architecture.md) follows one scan from the first request to the last message.

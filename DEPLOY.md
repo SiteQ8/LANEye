@@ -14,6 +14,8 @@ The container uses the network of the host, because ARP has to leave from the re
 
 ### With Prometheus and Grafana
 
+Prometheus runs in a network of its own, so LANEye has to be open to it. Set `server.host` to `0.0.0.0` and a token in `config.yaml`, put the same token in `prometheus.yml`, then:
+
 ```bash
 docker-compose --profile monitoring up -d
 ```
@@ -49,7 +51,7 @@ After=network.target
 Type=simple
 User=root
 WorkingDirectory=/opt/laneye
-ExecStart=/usr/local/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+ExecStart=/usr/bin/python3 -m laneye
 Restart=always
 RestartSec=5
 
@@ -62,4 +64,11 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now laneye
 ```
 
-To reach it from another machine, put a proxy with TLS and a sign in before it. LANEye has no sign in of its own.
+To reach it from another machine, set a token as [the README](README.md#from-another-machine) shows. With a proxy on the same machine that has TLS and a sign in, leave `server.host` as it is, set the token, and let the proxy add it. In nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Authorization "Bearer the-token";
+}
+```

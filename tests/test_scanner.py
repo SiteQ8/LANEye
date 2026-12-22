@@ -1,6 +1,6 @@
 """Tests for the LANEye scanner module."""
 import pytest
-from scanner import lookup_vendor, get_hostname
+from laneye.scanner import lookup_vendor, get_hostname
 
 
 def test_vendor_lookup_known():

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "laneye"
-version = "1.1.0"
+version = "1.2.0"
 description = "Watches one subnet and reports who joins it"
 readme = "README.md"
 license = {text = "MIT"}
@@ -55,10 +55,10 @@ Repository = "https://github.com/SiteQ8/LANEye"
 Issues = "https://github.com/SiteQ8/LANEye/issues"
 
 [project.scripts]
-laneye = "main:app"
+laneye = "laneye.main:run"
 
-[tool.setuptools.packages.find]
-where = ["."]
+[tool.setuptools]
+packages = ["laneye"]
 
 [tool.ruff]
 target-version = "py39"

@@ -3,7 +3,7 @@ import pytest
 import pytest_asyncio
 import asyncio
 import os
-from database import Database
+from laneye.database import Database
 
 
 @pytest_asyncio.fixture

@@ -6,7 +6,6 @@ services:
     container_name: laneye
     network_mode: host
     environment:
-      - INTERFACE=eth0
       - TZ=Asia/Kuwait
     volumes:
       - laneye-data:/data
@@ -27,6 +26,8 @@ services:
     container_name: laneye-prometheus
     ports:
       - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus-data:/prometheus

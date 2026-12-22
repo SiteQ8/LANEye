@@ -9,23 +9,30 @@ License: MIT
 """
 
 import asyncio
+import ipaddress
 import logging
 import os
+import secrets
+import sys
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import List, Optional
+from urllib.parse import urlsplit
 
+import uvicorn
 import yaml
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 
-from scanner import NetworkScanner
-from database import Database
-from notifications import NotificationManager
-from exporters import ELKExporter, PrometheusExporter
+from . import __version__
+from .scanner import NetworkScanner
+from .database import Database
+from .notifications import NotificationManager
+from .exporters import ELKExporter, PrometheusExporter
 
 logger = logging.getLogger("laneye")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
@@ -34,13 +41,16 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelna
 # Configuration
 # ---------------------------------------------------------------------------
 
-def load_config(path: str = "config.yaml") -> dict:
+def load_config(path: Optional[str] = None) -> dict:
+    """config.yaml in the current folder, or the file named in LANEYE_CONFIG."""
+    path = path or os.environ.get("LANEYE_CONFIG", "config.yaml")
     if os.path.exists(path):
         with open(path) as f:
             return yaml.safe_load(f) or {}
     return {}
 
 config = load_config()
+server = config.get("server") or {}
 
 # ---------------------------------------------------------------------------
 # Pydantic models
@@ -96,62 +106,127 @@ scan_task: Optional[asyncio.Task] = None
 # Background scanner
 # ---------------------------------------------------------------------------
 
+async def scan_once():
+    hosts = await scanner.scan_network()
+    previous = await db.get_all_hosts()
+    prev_ips = {h["ip"] for h in previous}
+    seen_ips = {h["ip"] for h in hosts}
+
+    new_hosts = [h for h in hosts if h["ip"] not in prev_ips]
+    away_hosts = [h for h in previous if h["ip"] not in seen_ips]
+    gone_hosts = [h for h in away_hosts if h["status"] != "offline"]  # told once, when it goes
+
+    for host in hosts:
+        await db.upsert_host(host)
+    for host in gone_hosts:
+        await db.update_host_status(host["ip"], "offline")
+
+    if new_hosts:
+        msg = f"New on the network: {len(new_hosts)}\n"
+        for h in new_hosts:
+            msg += f"{h['ip']}, maker {h['vendor']} {h.get('hostname') or ''}".rstrip() + "\n"
+        await notifier.broadcast(msg)
+
+    if gone_hosts:
+        msg = f"No longer answering: {len(gone_hosts)}\n"
+        for h in gone_hosts:
+            msg += f"{h['ip']}\n"
+        await notifier.broadcast(msg)
+
+    # Export
+    if config.get("elk", {}).get("enabled"):
+        await elk_exporter.export(hosts)
+
+    prom_exporter.update(await db.get_all_hosts())
+
+    # Push to WebSocket clients
+    payload = {
+        "type": "scan_complete",
+        "hosts": hosts,
+        "stats": {
+            "total": len(hosts),
+            "online": len([h for h in hosts if h["status"] == "online"]),
+            "new": len(new_hosts),
+            "offline": len(away_hosts),
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+    for ws in connected_clients[:]:
+        try:
+            await ws.send_json(payload)
+        except Exception:
+            connected_clients.remove(ws)
+
+
 async def background_scan_loop():
     interval = config.get("scanning", {}).get("interval", 60)
     while True:
         try:
-            hosts = await scanner.scan_network()
-            previous = await db.get_all_hosts()
-            prev_ips = {h["ip"] for h in previous}
-
-            new_hosts = [h for h in hosts if h["ip"] not in prev_ips]
-            gone_hosts = [h for h in previous if h["ip"] not in {x["ip"] for x in hosts}]
-
-            for host in hosts:
-                await db.upsert_host(host)
-            for host in gone_hosts:
-                await db.update_host_status(host["ip"], "offline")
-
-            if new_hosts:
-                msg = f"New on the network: {len(new_hosts)}\n"
-                for h in new_hosts:
-                    msg += f"{h['ip']}, maker {h['vendor']} {h.get('hostname') or ''}".rstrip() + "\n"
-                await notifier.broadcast(msg)
-
-            if gone_hosts:
-                msg = f"No longer answering: {len(gone_hosts)}\n"
-                for h in gone_hosts:
-                    msg += f"{h['ip']}\n"
-                await notifier.broadcast(msg)
-
-            # Export
-            if config.get("elk", {}).get("enabled"):
-                await elk_exporter.export(hosts)
-
-            prom_exporter.update(hosts)
-
-            # Push to WebSocket clients
-            payload = {
-                "type": "scan_complete",
-                "hosts": hosts,
-                "stats": {
-                    "total": len(hosts),
-                    "online": len([h for h in hosts if h["status"] == "online"]),
-                    "new": len(new_hosts),
-                    "offline": len(gone_hosts),
-                },
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            }
-            for ws in connected_clients[:]:
-                try:
-                    await ws.send_json(payload)
-                except Exception:
-                    connected_clients.remove(ws)
-
+            await scan_once()
         except Exception as e:
             logger.error(f"Background scan error: {e}")
 
         await asyncio.sleep(interval)
+
+# ---------------------------------------------------------------------------
+# Who is answered
+# ---------------------------------------------------------------------------
+
+def is_local(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return (getattr(address, "ipv4_mapped", None) or address).is_loopback
+
+
+class Guard:
+    """
+    Answers this machine only, until server.token is set. From then on it answers
+    whoever brings the token, wherever they are. A web page is answered when it comes
+    from LANEye itself or from an address under server.origins, since a browser lets
+    any page open a WebSocket to localhost.
+    """
+
+    OPEN = {"/", "/docs", "/openapi.json", "/health"}  # nothing about the network is in them
+
+    def __init__(self, app):
+        self.app = app
+
+    def refuses(self, scope) -> Optional[tuple]:
+        headers = {k.decode("latin-1"): v.decode("latin-1") for k, v in scope["headers"]}
+        host = headers.get("host", "")
+        origin = headers.get("origin")
+        if origin and origin not in (server.get("origins") or []) and urlsplit(origin).netloc != host:
+            return 403, "This page may not call LANEye. Add its address to server.origins."
+
+        token = str(server.get("token") or "")
+        if not token:
+            client = (scope.get("client") or ("",))[0]
+            # the name is checked too: a page elsewhere can have its own name lead to 127.0.0.1
+            if is_local(client) and is_local(urlsplit(f"//{host}").hostname or ""):
+                return None
+            return 403, "LANEye answers its own machine only, until server.token is set."
+
+        given = headers.get("authorization", "")
+        given = given[7:] if given[:7].lower() == "bearer " else ""
+        if secrets.compare_digest(given.encode(), token.encode()):
+            return None
+        return None if scope["path"] in self.OPEN else (401, "Send the token: Authorization: Bearer ...")
+
+    async def __call__(self, scope, receive, send):
+        refusal = self.refuses(scope) if scope["type"] in ("http", "websocket") else None
+        if not refusal:
+            await self.app(scope, receive, send)
+        elif scope["type"] == "websocket":
+            await receive()
+            await send({"type": "websocket.close", "code": 1008})
+        else:
+            code, why = refusal
+            headers = {"WWW-Authenticate": "Bearer"} if code == 401 else None
+            await JSONResponse({"detail": why}, status_code=code, headers=headers)(scope, receive, send)
 
 # ---------------------------------------------------------------------------
 # App lifecycle
@@ -171,17 +246,30 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="LANEye",
     description="Watches one subnet and reports who joins it",
-    version="1.1.0",
+    version=__version__,
     lifespan=lifespan,
 )
 
-app.add_middleware(
+app.add_middleware(Guard)
+app.add_middleware(  # outside the guard, since a browser asks first and sends no token with it
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=server.get("origins") or [],
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+def openapi():
+    """The description of the API, with the token, so that /docs can send it."""
+    if not app.openapi_schema:
+        schema = get_openapi(title=app.title, version=app.version, description=app.description, routes=app.routes)
+        schema["components"]["securitySchemes"] = {"token": {"type": "http", "scheme": "bearer"}}
+        schema["security"] = [{"token": []}]
+        app.openapi_schema = schema
+    return app.openapi_schema
+
+
+app.openapi = openapi
 
 # Serve frontend if available
 if os.path.isdir("frontend/dist"):
@@ -320,6 +408,18 @@ async def websocket_endpoint(websocket: WebSocket):
 async def health():
     return {
         "status": "healthy",
-        "version": "1.1.0",
+        "version": __version__,
         "uptime_seconds": (datetime.now(timezone.utc) - start_time).total_seconds(),
     }
+
+# ---------------------------------------------------------------------------
+# The command
+# ---------------------------------------------------------------------------
+
+def run():
+    """Starts the server on the address in config.yaml. This is what `laneye` runs."""
+    host, port = str(server.get("host") or "127.0.0.1"), int(server.get("port") or 8000)
+    if not is_local(host) and not server.get("token"):
+        sys.exit(f"server.host is {host}, which opens LANEye to the network, and server.token is empty. "
+                 "Set a token, or set the host to 127.0.0.1.")
+    uvicorn.run(app, host=host, port=port)

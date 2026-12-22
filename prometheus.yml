@@ -3,7 +3,11 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
+  # Prometheus comes from its own network, so LANEye needs server.host 0.0.0.0 and a token.
+  # Put the same token here.
   - job_name: 'laneye'
+    authorization:
+      credentials: 'the token in config.yaml'
     static_configs:
       - targets: ['host.docker.internal:8000']
     metrics_path: /metrics

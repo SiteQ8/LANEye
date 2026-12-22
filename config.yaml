@@ -11,9 +11,11 @@ database:
   type: sqlite                      # not read yet, SQLite is the only one
   path: /data/laneye.db             # outside Docker, a file you can write to
 
-server:                             # not read yet: the address and port are given to uvicorn
-  host: 0.0.0.0
+server:
+  host: 127.0.0.1                   # this machine only; 0.0.0.0 opens it to the network and needs a token
   port: 8000
+  token: ""                         # when it is set, every call has to carry it
+  origins: []                       # web pages elsewhere that may call the API, such as http://localhost:5173
 
 # Fill in a channel, then list its name under channels
 notifications:
