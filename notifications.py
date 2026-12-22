@@ -1,7 +1,7 @@
 """
-LANEye - Notification System
-==============================
-Multi-channel alerting: Telegram, Slack, Discord, Email, Webhooks.
+LANEye: messages
+================
+Telegram, Slack, Discord, email and webhooks.
 
 Author: SiteQ8 (site@hotmail.com)
 License: MIT
@@ -95,7 +95,7 @@ class NotificationManager:
             return
 
         msg = MIMEText(message)
-        msg["Subject"] = "🔍 LANEye Alert"
+        msg["Subject"] = "LANEye alert"
         msg["From"] = from_addr
         msg["To"] = to_addr
 

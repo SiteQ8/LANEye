@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
 LABEL maintainer="SiteQ8 <site@hotmail.com>"
-LABEL description="LANEye - Lightweight Network IP Scanner"
+LABEL description="LANEye watches one subnet and reports who joins it"
 LABEL version="1.1.0"
 
 WORKDIR /app

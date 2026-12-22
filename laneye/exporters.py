@@ -1,7 +1,7 @@
 """
-LANEye - Data Exporters
-========================
-Export scan data to ELK Stack, Prometheus/Grafana, and InfluxDB.
+LANEye: sending results elsewhere
+=================================
+Elasticsearch, Prometheus and InfluxDB. The server uses the first two.
 
 Author: SiteQ8 (site@hotmail.com)
 License: MIT

@@ -2,7 +2,7 @@
   "name": "laneye-frontend",
   "version": "1.1.0",
   "private": true,
-  "description": "LANEye Web GUI - React + Tailwind CSS",
+  "description": "The start of a React interface for LANEye",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

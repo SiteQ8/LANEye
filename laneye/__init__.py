@@ -1,8 +1,5 @@
 """
-LANEye - Lightweight Network IP Scanner
-========================================
-Real-time host discovery, inventory management,
-and multi-channel alerting with ELK/Grafana integration.
+LANEye watches one subnet and reports who joins it.
 
 Author: SiteQ8 (site@hotmail.com)
 Website: https://3li.info

@@ -1,8 +1,7 @@
 """
-LANEye - Database Module
-=========================
-Async SQLite storage with host inventory, history tracking,
-and migration support.
+LANEye: the database
+====================
+SQLite: the hosts, and what happened to each of them.
 
 Author: SiteQ8 (site@hotmail.com)
 License: MIT

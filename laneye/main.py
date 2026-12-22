@@ -1,7 +1,8 @@
 """
-LANEye - Main FastAPI Application
-===================================
-REST API + WebSocket server for real-time network monitoring.
+LANEye: the server
+==================
+Scans in the background, answers the REST API, and tells every WebSocket
+client when a scan is done.
 
 Author: SiteQ8 (site@hotmail.com)
 License: MIT
@@ -112,15 +113,15 @@ async def background_scan_loop():
                 await db.update_host_status(host["ip"], "offline")
 
             if new_hosts:
-                msg = f"🟢 {len(new_hosts)} new host(s) detected:\n"
+                msg = f"New on the network: {len(new_hosts)}\n"
                 for h in new_hosts:
-                    msg += f"  • {h['ip']} ({h['vendor']}) {h.get('hostname') or ''}\n"
+                    msg += f"{h['ip']}, maker {h['vendor']} {h.get('hostname') or ''}".rstrip() + "\n"
                 await notifier.broadcast(msg)
 
             if gone_hosts:
-                msg = f"🔴 {len(gone_hosts)} host(s) went offline:\n"
+                msg = f"No longer answering: {len(gone_hosts)}\n"
                 for h in gone_hosts:
-                    msg += f"  • {h['ip']}\n"
+                    msg += f"{h['ip']}\n"
                 await notifier.broadcast(msg)
 
             # Export
@@ -161,7 +162,7 @@ async def lifespan(app: FastAPI):
     global scan_task
     await db.initialize()
     scan_task = asyncio.create_task(background_scan_loop())
-    logger.info("LANEye started — background scanner active")
+    logger.info("LANEye started, scanning in the background")
     yield
     if scan_task:
         scan_task.cancel()
@@ -169,7 +170,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="LANEye",
-    description="Lightweight Network IP Scanner with Web GUI",
+    description="Watches one subnet and reports who joins it",
     version="1.1.0",
     lifespan=lifespan,
 )
@@ -190,18 +191,32 @@ if os.path.isdir("frontend/dist"):
 # REST API
 # ---------------------------------------------------------------------------
 
+HOME = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANEye</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;background:#141d45;color:#f2f5ff;
+font:16px/1.6 system-ui,sans-serif}
+main{max-width:30em}h1{margin:20px 0 8px;font-size:32px;line-height:1.2}p{margin:0 0 12px;color:#b9c5ee}a{color:#7ee8fa}
+</style></head><body><main>
+<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2f6b"/><g stroke-linecap="round" stroke-linejoin="round">
+<path d="M10 32c6-11 14-16 22-16s16 5 22 16c-6 11-14 16-22 16S16 43 10 32Z" fill="none" stroke="#ffffff" stroke-width="4"/>
+<rect x="25" y="25" width="14" height="14" rx="2.5" fill="#7ee8fa"/>
+<path d="M29 39V34H35V39Z" fill="#1f2f6b"/>
+<rect x="28" y="28" width="2" height="3.5" fill="#1f2f6b"/>
+<rect x="31" y="28" width="2" height="3.5" fill="#1f2f6b"/>
+<rect x="34" y="28" width="2" height="3.5" fill="#1f2f6b"/>
+</g></svg>
+<h1>LANEye is running</h1>
+<p>It scans in the background and answers through its API.</p>
+<p><a href="/docs">All the calls of the API</a></p>
+<p><a href="/api/hosts">The hosts seen so far</a></p>
+</main></body></html>"""
+
+
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    return """
-    <html><head><title>LANEye</title></head>
-    <body style="font-family:sans-serif;display:flex;align-items:center;
-    justify-content:center;height:100vh;background:#0a0f1c;color:#00e5a0">
-    <div style="text-align:center">
-    <h1>🔍 LANEye v1.1.0</h1>
-    <p>Network Scanner API is running</p>
-    <p><a href="/docs" style="color:#00e5a0">API Documentation →</a></p>
-    </div></body></html>
-    """
+    return HOME
 
 @app.get("/api/hosts", response_model=List[HostResponse])
 async def get_hosts(

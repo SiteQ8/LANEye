@@ -79,8 +79,8 @@ const App: React.FC = () => {
 
   return (
     <div className="app">
-      <h1>🔍 LANEye</h1>
-      <p>Network Scanner v1.1.0</p>
+      <h1>LANEye</h1>
+      <p>Version 1.1.0</p>
       <button onClick={triggerScan} disabled={scanning}>
         {scanning ? 'Scanning...' : 'Scan Now'}
       </button>
@@ -108,12 +108,12 @@ const App: React.FC = () => {
         <tbody>
           {filtered.map(h => (
             <tr key={h.ip}>
-              <td>{h.status === 'online' ? '🟢' : '🔴'}</td>
+              <td>{h.status === 'online' ? 'Online' : 'Offline'}</td>
               <td>{h.ip}</td>
               <td>{h.mac}</td>
               <td>{h.vendor}</td>
-              <td>{h.hostname || '—'}</td>
-              <td>{h.response_time_ms ? `${h.response_time_ms}ms` : '—'}</td>
+              <td>{h.hostname || ''}</td>
+              <td>{h.response_time_ms ? `${h.response_time_ms} ms` : ''}</td>
             </tr>
           ))}
         </tbody>

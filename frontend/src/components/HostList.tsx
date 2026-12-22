@@ -55,12 +55,12 @@ const HostList: React.FC<HostListProps> = ({ hosts }) => {
         <tbody>
           {filtered.map(host => (
             <tr key={host.ip}>
-              <td>{host.status === 'online' ? '🟢' : '🔴'} {host.status}</td>
+              <td>{host.status === 'online' ? 'Online' : 'Offline'}</td>
               <td><code>{host.ip}</code></td>
               <td><code>{host.mac}</code></td>
               <td>{host.vendor}</td>
-              <td>{host.hostname || '—'}</td>
-              <td>{host.response_time_ms ? `${host.response_time_ms}ms` : '—'}</td>
+              <td>{host.hostname || ''}</td>
+              <td>{host.response_time_ms ? `${host.response_time_ms} ms` : ''}</td>
               <td>{host.last_seen}</td>
             </tr>
           ))}

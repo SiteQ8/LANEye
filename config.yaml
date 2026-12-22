@@ -1,23 +1,21 @@
-# =============================================================================
-# LANEye Configuration
-# =============================================================================
+# LANEye settings. Lines marked "not read yet" are kept for later and change nothing.
 
 scanning:
-  interface: eth0                    # Network interface to scan
-  subnet: 192.168.1.0/24           # Target subnet (CIDR notation)
-  interval: 60                      # Seconds between scans
-  timeout: 3                        # ARP/ICMP timeout (seconds)
-  rate_limit: 0.01                  # Delay between probes (seconds)
+  interface: eth0                   # the network card the requests leave from
+  subnet: 192.168.1.0/24            # the addresses to look over
+  interval: 60                      # seconds between one scan and the next
+  timeout: 3                        # seconds to wait for an answer
+  rate_limit: 0.01                  # not read yet
 
 database:
-  type: sqlite
-  path: /data/laneye.db
+  type: sqlite                      # not read yet, SQLite is the only one
+  path: /data/laneye.db             # outside Docker, a file you can write to
 
-server:
+server:                             # not read yet: the address and port are given to uvicorn
   host: 0.0.0.0
   port: 8000
 
-# --- Notification Channels ---------------------------------------------------
+# Fill in a channel, then list its name under channels
 notifications:
   enabled: true
   channels:
@@ -46,26 +44,24 @@ notifications:
     from: "laneye@yourdomain.com"
     to: "admin@yourdomain.com"
 
-# --- ELK Stack ----------------------------------------------------------------
+# Every scan is also sent to Elasticsearch when this is on
 elk:
   enabled: false
   elasticsearch_url: http://localhost:9200
   index_name: laneye-hosts
 
-# --- Prometheus / Grafana -----------------------------------------------------
-grafana:
+# Prometheus reads /metrics whatever is written here
+grafana:                            # not read yet
   enabled: true
   metrics_endpoint: /metrics
 
-# --- InfluxDB -----------------------------------------------------------------
-influxdb:
+influxdb:                           # not read yet
   enabled: false
   url: http://localhost:8086
   bucket: laneye
   org: ""
   token: ""
 
-# --- Logging ------------------------------------------------------------------
-logging:
+logging:                            # not read yet
   level: INFO
   file: /data/laneye.log

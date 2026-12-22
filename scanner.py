@@ -1,8 +1,8 @@
 """
-LANEye - Network Scanner Module
-================================
-ARP and ICMP-based host discovery with vendor identification,
-async scanning, and rate-limited probing.
+LANEye: the scanner
+===================
+Asks for every address of a subnet over ARP, then pings the usual gateway
+addresses that did not answer.
 
 Author: SiteQ8 (site@hotmail.com)
 License: MIT
@@ -19,7 +19,7 @@ from scapy.all import ARP, Ether, srp, IP, ICMP, sr1, conf
 
 logger = logging.getLogger("laneye.scanner")
 
-# Common OUI prefixes → vendor names
+# The first half of a MAC address names the maker. A short list; the rest are Unknown.
 OUI_DATABASE: Dict[str, str] = {
     "00:50:56": "VMware", "00:0C:29": "VMware",
     "00:1A:A0": "Dell", "00:25:B5": "Dell",
@@ -56,15 +56,12 @@ def get_hostname(ip: str) -> Optional[str]:
 
 class NetworkScanner:
     """
-    Asynchronous network scanner using ARP and ICMP probes.
+    Finds the hosts of one subnet.
 
-    Supports:
-    - ARP-based Layer 2 host discovery
-    - ICMP fallback for non-ARP reachable hosts
-    - MAC vendor identification via OUI lookup
-    - Hostname resolution (reverse DNS)
-    - Configurable scan intervals and timeouts
-    - Rate limiting to avoid triggering IDS/IPS
+    ARP reaches everything on the same link. The addresses ending in .1 and .254
+    are pinged as well when they did not answer. Each host gets its maker from the
+    MAC address and its name from reverse DNS. rate_limit is a short pause after
+    each answer.
     """
 
     def __init__(
@@ -175,7 +172,7 @@ class NetworkScanner:
         return hosts
 
     async def scan_network(self, subnet: Optional[str] = None) -> List[Dict]:
-        """Full network scan combining ARP + ICMP."""
+        """ARP over the subnet, then a ping to the usual gateway addresses."""
         self.scanning = True
         scan_start = time.time()
 
@@ -200,7 +197,7 @@ class NetworkScanner:
 
             duration = round(time.time() - scan_start, 2)
             logger.info(
-                f"Scan #{self._scan_count} done in {duration}s — "
+                f"Scan {self._scan_count} done in {duration}s, "
                 f"{len(hosts)} hosts"
             )
             return hosts
