@@ -1,274 +1,152 @@
-<div align="center">
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
+    <img src="docs/about/logo.svg" height="84" alt="LANEye">
+  </picture>
+</p>
+<!-- /logo -->
 
-# 🔍 LANEye
+# LANEye
 
-### Lightweight Network IP Scanner with Web GUI
+LANEye watches one subnet. Every minute it asks each address whether a host is there, keeps what it finds in a local database, and sends a message when a new host appears or a known one stops answering.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)](https://fastapi.tiangolo.com)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED.svg)](https://hub.docker.com)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
+It is a Python server that answers through an API. [The demo page](https://siteq8.github.io/LANEye/) shows how the results read, with made up hosts: it scans nothing.
 
-**Real-time host discovery · Inventory management · Multi-channel alerts · ELK/Grafana integration**
+<a href="https://siteq8.github.io/LANEye/"><img src="docs/about/shot-en.webp" width="820" alt="The demo: a square for each address of the subnet, lit where a host answers, beside the count of hosts and what changed lately"></a>
 
-[**Live Demo**](https://siteq8.github.io/LANEye) · [**Documentation**](https://siteq8.github.io/LANEye/) · [**Report Bug**](https://github.com/SiteQ8/LANEye/issues) · [**Request Feature**](https://github.com/SiteQ8/LANEye/issues)
+## What it does
 
-</div>
+- **Finds hosts.** It sends an ARP request to every address of the subnet, then pings the addresses ending in .1 and .254 if they did not answer.
+- **Names them.** The maker comes from the first half of the MAC address, looked up in a short built in list, and the name from reverse DNS. A maker that is not on the list is shown as Unknown.
+- **Remembers them.** A SQLite file keeps each host with the first and last time it was seen, and an event each time its state changes.
+- **Sends messages** to Telegram, Slack, Discord, email or a webhook of your own.
+- **Passes results on.** Prometheus can read the counts from `/metrics`, and every scan can also be sent to Elasticsearch.
 
----
+## Run it
 
-## 📸 Screenshots
+ARP needs raw network access, so it runs as root or with the `NET_ADMIN` and `NET_RAW` capabilities, on Linux.
 
-<div align="center">
-
-### Dashboard
-<img src="docs/screenshots/dashboard.png" alt="LANEye Dashboard" width="100%">
-
-### Host Inventory
-<img src="docs/screenshots/hosts.png" alt="Host Inventory" width="100%">
-
-### Alerts & Notifications
-<img src="docs/screenshots/alerts.png" alt="Alerts" width="100%">
-
-</div>
-
----
-
-## ✨ Features
-
-| Feature | Description |
-|---------|-------------|
-| 🔎 **ARP + ICMP Scanning** | Layer 2 & Layer 3 host discovery with vendor identification via OUI lookup |
-| 📋 **Host Inventory** | Persistent SQLite database tracking IP, MAC, vendor, hostname, and status history |
-| 🔔 **Smart Notifications** | Alerts for new devices, online/offline changes via Telegram, Slack, Discord, Email, Webhooks |
-| 📊 **ELK Stack Integration** | Export scan data to Elasticsearch for Kibana dashboards |
-| 📈 **Prometheus + Grafana** | Built-in `/metrics` endpoint for real-time Grafana monitoring |
-| 🌐 **Modern Web GUI** | Responsive React dashboard with real-time WebSocket updates |
-| 🐳 **Docker Ready** | One-command deployment with `docker-compose` |
-| ⚡ **REST API** | Full CRUD API with filtering, sorting, and CSV/JSON export |
-| 🔌 **WebSocket** | Live push updates to connected clients on every scan |
-| 🏗️ **Rate Limiting** | Configurable probe delays to avoid triggering IDS/IPS |
-
----
-
-## 🚀 Quick Start
-
-### Docker (Recommended)
+With Docker:
 
 ```bash
 git clone https://github.com/SiteQ8/LANEye.git
 cd LANEye
+# set the interface and the subnet in config.yaml first
 docker-compose up -d
 ```
 
-Access the web interface at **http://localhost:8000**
-
-### With Monitoring Stack
+Without Docker, with Python 3.9 or later:
 
 ```bash
-# Includes Prometheus + Grafana
-docker-compose --profile monitoring up -d
-```
-
-### Manual Installation
-
-```bash
-# Prerequisites: Python 3.9+, libpcap
 sudo apt install libpcap-dev
-
 pip install -r requirements.txt
-
-# Run (requires root for ARP scanning)
-sudo uvicorn main:app --host 0.0.0.0 --port 8000
+# in config.yaml, set database.path to a file you can write to, such as laneye.db
+sudo uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
----
-
-## ⚙️ Configuration
-
-Edit `config.yaml` to configure scanning, notifications, and integrations:
-
-```yaml
-scanning:
-  interface: eth0
-  subnet: 192.168.1.0/24
-  interval: 60              # seconds between scans
-
-notifications:
-  enabled: true
-  channels:
-    - telegram
-    - slack
-    - webhook
-  telegram:
-    bot_token: "YOUR_BOT_TOKEN"
-    chat_id: "YOUR_CHAT_ID"
-
-elk:
-  enabled: false
-  elasticsearch_url: http://localhost:9200
-
-grafana:
-  enabled: true
-  metrics_endpoint: /metrics
-```
-
-See the full [config.yaml](config.yaml) for all options.
-
----
-
-## 🏗️ Architecture
-
-```
-┌──────────────────────────────────────────────────────┐
-│                   Web Browser                        │
-│            (React GUI / WebSocket)                   │
-└────────────────────┬─────────────────────────────────┘
-                     │ HTTP / WS
-┌────────────────────▼─────────────────────────────────┐
-│                FastAPI Backend                        │
-│  ┌──────────┐  ┌─────────┐  ┌──────────────────┐    │
-│  │ REST API │  │   WS    │  │ Background Scan  │    │
-│  └────┬─────┘  └───┬─────┘  └───────┬──────────┘    │
-│       └─────────────┼────────────────┘               │
-│  ┌──────────────────▼────────────────────────┐       │
-│  │         Scanner (ARP + ICMP + OUI)        │       │
-│  └──────────────────┬────────────────────────┘       │
-│  ┌────────┐  ┌──────▼─────┐  ┌────────────────┐     │
-│  │ SQLite │  │ Notifier   │  │   Exporters    │     │
-│  │   DB   │  │ TG/Slack/… │  │ ELK/Prom/Influx│     │
-│  └────────┘  └────────────┘  └────────────────┘     │
-└──────────────────────────────────────────────────────┘
-```
-
----
-
-## 📡 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/hosts` | List all discovered hosts (filter by `?status=online&vendor=Apple`) |
-| `GET` | `/api/hosts/{ip}` | Get details for a specific host |
-| `POST` | `/api/scan` | Trigger an on-demand network scan |
-| `GET` | `/api/stats` | Get scanner statistics |
-| `DELETE` | `/api/hosts/{ip}` | Remove a host from inventory |
-| `GET` | `/api/export/json` | Export all hosts as JSON |
-| `GET` | `/api/export/csv` | Export all hosts as CSV |
-| `GET` | `/metrics` | Prometheus metrics endpoint |
-| `GET` | `/health` | Health check |
-| `WS` | `/ws` | WebSocket for real-time updates |
-
-Full interactive API docs available at **http://localhost:8000/docs** (Swagger UI).
-
----
-
-## 🔔 Notification Channels
-
-| Channel | Status | Setup |
-|---------|--------|-------|
-| 📱 Telegram | ✅ Supported | Set `bot_token` and `chat_id` in config |
-| 💬 Slack | ✅ Supported | Add webhook URL |
-| 🎮 Discord | ✅ Supported | Add webhook URL |
-| 📧 Email | ✅ Supported | SMTP configuration |
-| 🔗 Webhooks | ✅ Supported | Any HTTP endpoint |
-
----
-
-## 🆚 Comparison
-
-| Feature | LANEye | Angry IP Scanner | Fing | Nmap |
-|---------|--------|-----------------|------|------|
-| Web GUI | ✅ | ❌ | ✅ (mobile) | ❌ |
-| Real-time monitoring | ✅ | ❌ | ✅ | ❌ |
-| Multi-channel alerts | ✅ | ❌ | ❌ | ❌ |
-| ELK/Grafana integration | ✅ | ❌ | ❌ | ❌ |
-| REST API | ✅ | ❌ | ❌ | ❌ |
-| Self-hosted | ✅ | ✅ | ❌ | ✅ |
-| Docker support | ✅ | ❌ | ❌ | ✅ |
-| Open source | ✅ MIT | ✅ GPL | ❌ | ✅ GPL |
-| Lightweight | ✅ | ✅ | ✅ | ❌ |
-
----
-
-## 📦 Project Structure
-
-```
-LANEye/
-├── main.py              # FastAPI application + WebSocket + REST API
-├── scanner.py           # ARP/ICMP network scanner engine
-├── database.py          # Async SQLite with host inventory & history
-├── notifications.py     # Multi-channel notification system
-├── exporters.py         # ELK, Prometheus, InfluxDB exporters
-├── config.yaml          # Configuration file
-├── Dockerfile           # Container image
-├── docker-compose.yml   # Full stack deployment
-├── pyproject.toml       # Python package configuration
-├── requirements.txt     # Dependencies
-├── tests/               # Unit tests
-├── docs/                # GitHub Pages demo + screenshots
-│   ├── index.html       # Interactive demo dashboard
-│   └── screenshots/     # UI screenshots
-├── frontend/            # React frontend source
-├── .github/
-│   └── workflows/       # CI/CD pipelines
-├── architecture.md      # System architecture
-├── DEPLOY.md           # Deployment guide
-└── SECURITY.md         # Security policy
-```
-
----
-
-## 🧪 Development
+Then open http://localhost:8000/docs, where every call of the API can be tried from the browser.
 
 ```bash
-# Install dev dependencies
-pip install -e ".[dev]"
-
-# Run tests
-pytest tests/ -v
-
-# Lint
-ruff check .
-
-# Run locally
-sudo uvicorn main:app --reload --host 0.0.0.0 --port 8000
+curl http://localhost:8000/api/hosts?status=online
+curl http://localhost:8000/api/export/csv -o hosts.csv
 ```
 
----
+Prometheus with Grafana, or Elasticsearch with Kibana, start beside it with `docker-compose --profile monitoring up -d` and `docker-compose --profile elk up -d`. [DEPLOY.md](DEPLOY.md) has the addresses and a service file for systemd.
 
-## 🤝 Contributing
+## Settings
 
-Contributions are welcome! Please feel free to submit a Pull Request. For major changes, please open an issue first to discuss what you would like to change.
+They are in [config.yaml](config.yaml), where each line says what it does. The ones to change first:
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+| Setting | As it comes | What it does |
+|---|---|---|
+| `scanning.interface` | `eth0` | The network card the requests leave from |
+| `scanning.subnet` | `192.168.1.0/24` | The addresses to look over |
+| `scanning.interval` | `60` | Seconds between scans |
+| `database.path` | `/data/laneye.db` | Where the hosts are kept |
+| `notifications.channels` | telegram, slack, webhook | The channels to use, once each is filled in |
+| `elk.enabled` | `false` | Whether each scan is sent to Elasticsearch |
 
----
+## The API
 
-## 📝 License
+| Call | What it returns |
+|---|---|
+| `GET /api/hosts` | All the hosts, or some of them with `?status=online` and `?vendor=Apple` |
+| `GET /api/hosts/{ip}` | One host |
+| `DELETE /api/hosts/{ip}` | Forgets a host |
+| `POST /api/scan` | Scans now and returns what it found; the body may name another subnet |
+| `GET /api/stats` | How many hosts, how many online, and when the last scan ran |
+| `GET /api/scanner/status` | What the scanner is doing |
+| `GET /api/export/json`, `GET /api/export/csv` | The whole list as a file |
+| `GET /metrics` | The counts for Prometheus |
+| `GET /health` | Whether it is up |
+| `WS /ws` | A message after every scan; send `scan` or `stats` to ask for one |
 
-Distributed under the **MIT License**. See [LICENSE](LICENSE) for more information.
+## Limits
 
----
+- **There is no sign in.** Anyone who can reach the port can start a scan or delete a host, so keep it on localhost, or behind a proxy that asks who is there.
+- It covers the subnet it is plugged into. ARP does not cross a router, and a host that is asleep or silent is reported as gone.
+- It has no web interface of its own yet. `frontend/` holds the start of one in React, and the page in `docs/` is a demo.
+- The hosts in the demo are samples that only show how the tool works.
 
-## 👤 Author
+Scanning a network that is not yours may be an offence. Run LANEye only on networks you own or have written permission to test.
 
-**SiteQ8**
+## Files
 
-- Email: [site@hotmail.com](mailto:site@hotmail.com)
-- Website: [3li.info](https://3li.info)
-- GitHub: [@SiteQ8](https://github.com/SiteQ8)
+| File | What it does |
+|---|---|
+| `main.py` | The server: the scan in the background, the API and the WebSocket |
+| `scanner.py` | ARP, ping, makers and names |
+| `database.py` | The SQLite tables |
+| `notifications.py` | The five message channels |
+| `exporters.py` | Elasticsearch, Prometheus and InfluxDB; the server uses the first two |
+| `laneye/` | The same files as a package |
+| `tests/` | `pip install -e ".[dev]"`, then `pytest tests/` |
 
----
+[architecture.md](architecture.md) follows one scan from the first request to the last message.
 
-<div align="center">
+<!-- about -->
+## The author and the book
 
-**Made with ❤️ in Kuwait 🇰🇼**
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-⭐ Star this repo if you find it useful!
+LANEye is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a new way to find hosts is added, what the book says about access to the network is checked against what it can and cannot see. It adds:
+
+- A live count of hosts to hold against the written asset register, which shows what the register missed (chapter 5, Principles of Security Engineering and Risk)
+- How a device plugged into an office port without approval comes to light, and what this method cannot see (chapter 8, Network and Cloud Security, Residency and Sovereignty)
+- A small source of telemetry: host counts and events sent on to Prometheus and Elasticsearch (chapter 19, Security Operations, Threat Intelligence and Incident Response)
+
+The [About page](https://siteq8.github.io/LANEye/about/) shows where each of these lands in the book.
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+تراقب LANEye شبكة فرعية واحدة، فتسجل الأجهزة التي تجيب فيها وتحفظ ما رأته في قاعدة بيانات محلية، وترسل تنبيها حين يظهر جهاز جديد أو يغيب جهاز معروف.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+كلما أضيفت إلى الأداة طريقة جديدة لاكتشاف الأجهزة، روجع عليها ما كتب في فصل الشبكات عن التحكم في الوصول إلى الشبكة.
+
+- جرد حي لأجهزة الشبكة يقارن به سجل الأصول المكتوب، فيظهر ما فات السجل (الفصل 3، إدارة المخاطر)
+- كيف ينكشف جهاز وصل بمنفذ في المكتب دون علم فريق الشبكة، وما لا يراه هذا الكشف (الفصل 7، أمن الشبكات)
+- مصدر صغير للمراقبة: أعداد الأجهزة وأحداثها ترسل إلى Prometheus وElasticsearch (الفصل 14، مراقبة الأمن والعمليات الأمنية)
+
+في [صفحة عن الأداة](https://siteq8.github.io/LANEye/about/ar/) موضع كل إضافة من فصول الكتاب.
+
+<br clear="both">
 
 </div>
+<!-- /about -->
+
+## License
+
+MIT, see [LICENSE](LICENSE).

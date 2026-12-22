@@ -2,564 +2,421 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LANEye - Network Scanner Demo</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANEye: who is on the network</title>
+<meta name="description" content="LANEye looks over one subnet every minute, keeps a list of the hosts it has seen and sends a message when a new one appears. This page is a demo with made up hosts.">
+<link rel="icon" type="image/svg+xml" href="about/mark.svg">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{
-  --bg:#06080f;--surface:#0c1120;--surface2:#111827;--border:#1e293b;
-  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
-  --accent:#00e5a0;--accent2:#00c78a;--accentGlow:rgba(0,229,160,.15);
-  --red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;
-  --radius:12px;
+/* LANEye: the indigo and cyan of its mark, flat */
+@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); }
+:root {
+  color-scheme: dark;
+  --bg: #141d45; --raised: #1c2859; --well: #0e1534; --line: #33427d; --edge: #7284c6; --text: #f2f5ff; --dim: #b9c5ee;
+  --accent: #7ee8fa; --on-accent: #0e1534; --off: #ffab9a; --new: #ffe08a;
+  --face: 'Alexandria', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-html{font-size:15px;scroll-behavior:smooth}
-body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+body { background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--face); -webkit-text-size-adjust: 100%; }
+h1, h2, p, dl, dd, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2 { font-weight: 600; line-height: 1.3; }
+h1 { font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.625rem); letter-spacing: -.02em; line-height: 1.2; }
+h2 { font-size: 1.125rem; }
+img { display: block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 10px 16px; background: var(--accent); color: var(--on-accent); }
+.skip:focus { top: 12px; }
+.dim { color: var(--dim); }
 
-/* Noise texture overlay */
-body::before{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity:.03}
+.top { background: var(--well); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 72px; padding-block: 10px; }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--text); font-weight: 600; font-size: 1.125rem; text-decoration: none; }
+.links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--dim); font-size: .9375rem; text-decoration: none; }
+.link:hover { color: var(--text); text-decoration: underline; text-underline-offset: .28em; }
 
-/* Glow orbs */
-.glow-orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:-1}
-.glow-orb.g1{width:500px;height:500px;background:rgba(0,229,160,.06);top:-100px;left:-100px}
-.glow-orb.g2{width:400px;height:400px;background:rgba(59,130,246,.05);bottom:-50px;right:-100px}
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: end; padding-block: 44px 28px; }
+.intro p { margin-top: 12px; max-width: 46em; color: var(--dim); }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 20px; border: 1px solid var(--edge); border-radius: 4px; background: none; line-height: 1.3; }
+.btn:hover { border-color: var(--accent); }
+.btn.first { min-width: 9.5rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { cursor: default; opacity: .75; }
+.demo-note { padding: 12px 16px; background: var(--raised); color: var(--dim); font-size: .9375rem; }
+.demo-note b { color: var(--text); font-weight: 600; }
 
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-code,.mono{font-family:'JetBrains Mono',monospace}
+.tabs { display: flex; gap: 28px; margin-top: 24px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tabs button { flex: none; min-height: 50px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dim); }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected='true'] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.tabs button:focus-visible { outline-offset: -3px; }
+.page { padding-block: 36px 64px; }
+.page[hidden] { display: none; }
 
-/* Layout */
-.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+/* the subnet, one square for each address */
+.over { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 40px 64px; }
+.map { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; margin-block: 16px 14px; }
+.map > * { aspect-ratio: 1; padding: 0; border: 0; border-radius: 2px; background: var(--raised); }
+.map .online { background: var(--accent); }
+.map .offline { border: 2px solid var(--off); background: none; }
+.map .new { background: var(--new); }
+.map button:hover { outline: 2px solid var(--text); outline-offset: 1px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--dim); font-size: .9375rem; }
+.key i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 2px; background: var(--accent); vertical-align: -1px; }
+.key .offline { border: 2px solid var(--off); background: none; }
+.key .new { background: var(--new); }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.figures > div { padding: 14px 12px 16px 0; }
+.figures dt { color: var(--dim); font-size: .9375rem; }
+.figures dd { font-weight: 600; font-size: 1.875rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.part { margin-top: 36px; }
+.part h2 { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.part > p { padding-top: 12px; color: var(--dim); }
+.list li { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 4px 12px; padding-block: 11px; border-bottom: 1px solid var(--line); }
+.list time, .num { color: var(--dim); font-variant-numeric: tabular-nums; }
+.list b { font-weight: 600; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
+.bars li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 2rem; gap: 16px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); }
+.bars .track { height: 10px; background: var(--raised); }
+.bars .track span { display: block; height: 100%; background: var(--accent); }
+.bars b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.day { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 4px; align-items: end; height: 180px; margin-top: 20px; border-bottom: 1px solid var(--edge); }
+.day span { background: var(--accent); }
+.hours { display: flex; justify-content: space-between; padding-top: 8px; color: var(--dim); font-size: .875rem; font-variant-numeric: tabular-nums; }
 
-/* Sidebar */
-.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:24px 0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
-.sidebar-logo{padding:0 24px 28px;display:flex;align-items:center;gap:12px}
-.sidebar-logo .icon{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 20px var(--accentGlow)}
-.sidebar-logo h1{font-size:1.3rem;font-weight:700;letter-spacing:-.02em}
-.sidebar-logo span{color:var(--text3);font-size:.75rem;font-weight:400}
+.find { display: grid; gap: 6px; max-width: 420px; margin-bottom: 20px; color: var(--dim); }
+.find input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 4px; background: var(--well); color: var(--text); }
+::placeholder { color: var(--dim); opacity: 1; }
+.sheet { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+th, td { padding: 12px 20px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--dim); font-weight: 400; white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+td.whole { white-space: nowrap; }
+.is-online { color: var(--accent); }
+.is-offline { color: var(--off); }
+.is-new { color: var(--new); }
+code { font: .9375rem/1.6 var(--mono); }
 
-.nav{flex:1}
-.nav-item{display:flex;align-items:center;gap:12px;padding:11px 24px;color:var(--text2);cursor:pointer;transition:.15s;font-size:.9rem;font-weight:500;border-left:3px solid transparent}
-.nav-item:hover{background:var(--accentGlow);color:var(--text)}
-.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:var(--accentGlow)}
-.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 4; max-width: min(420px, 100% - 48px); padding: 14px 20px; background: var(--text); color: var(--on-accent); border-radius: 4px; visibility: hidden; }
+.toast.show { visibility: visible; }
+.foot { padding-block: 24px 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: .9375rem; }
 
-.sidebar-footer{padding:16px 24px;border-top:1px solid var(--border);font-size:.75rem;color:var(--text3)}
-.sidebar-footer .badge{display:inline-block;background:var(--accent);color:var(--bg);padding:2px 8px;border-radius:20px;font-weight:600;font-size:.65rem;margin-left:4px}
-
-/* Main content */
-.main{padding:28px 32px;overflow-y:auto}
-.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
-.page-header h2{font-size:1.6rem;font-weight:700;letter-spacing:-.02em}
-.header-actions{display:flex;gap:10px}
-
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;border:none;transition:.2s;font-family:inherit}
-.btn-primary{background:var(--accent);color:var(--bg)}
-.btn-primary:hover{background:var(--accent2);box-shadow:0 0 24px var(--accentGlow)}
-.btn-outline{background:transparent;color:var(--text2);border:1px solid var(--border)}
-.btn-outline:hover{border-color:var(--text3);color:var(--text)}
-.btn svg{width:16px;height:16px}
-
-/* Scan animation */
-.btn-primary.scanning{animation:pulse 1.2s infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--accentGlow)}50%{box-shadow:0 0 0 12px transparent}}
-
-/* Stat cards */
-.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
-.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden;transition:.2s}
-.stat-card:hover{border-color:var(--accent);transform:translateY(-1px)}
-.stat-card .stat-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:18px}
-.stat-card .stat-icon.green{background:rgba(0,229,160,.12);color:var(--accent)}
-.stat-card .stat-icon.blue{background:rgba(59,130,246,.12);color:var(--blue)}
-.stat-card .stat-icon.red{background:rgba(239,68,68,.12);color:var(--red)}
-.stat-card .stat-icon.amber{background:rgba(245,158,11,.12);color:var(--amber)}
-.stat-card .stat-label{font-size:.78rem;color:var(--text3);font-weight:500;margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
-.stat-card .stat-value{font-size:1.8rem;font-weight:700;letter-spacing:-.02em}
-.stat-card .stat-change{font-size:.75rem;margin-top:6px}
-.stat-change.up{color:var(--accent)}
-.stat-change.down{color:var(--red)}
-
-/* Charts row */
-.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:28px}
-.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
-.chart-card h3{font-size:.95rem;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
-.chart-card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
-
-/* Mini bar chart */
-.bar-chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:10px}
-.bar{flex:1;border-radius:4px 4px 0 0;transition:height .6s cubic-bezier(.22,1,.36,1);position:relative;min-width:0}
-.bar:hover{opacity:.85}
-.bar .bar-tip{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:.65rem;color:var(--text3);opacity:0;transition:.15s;white-space:nowrap}
-.bar:hover .bar-tip{opacity:1}
-
-/* Donut */
-.donut-wrap{display:flex;align-items:center;gap:24px}
-.donut{width:120px;height:120px;position:relative}
-.donut svg{transform:rotate(-90deg)}
-.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.donut-center .big{font-size:1.5rem;font-weight:700}
-.donut-center .small{font-size:.7rem;color:var(--text3)}
-.donut-legend{display:flex;flex-direction:column;gap:10px}
-.legend-item{display:flex;align-items:center;gap:8px;font-size:.82rem}
-.legend-dot{width:10px;height:10px;border-radius:3px}
-
-/* Host table */
-.table-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
-.table-header{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
-.table-header h3{font-size:.95rem;font-weight:600}
-.table-search{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-size:.82rem;width:260px;font-family:inherit}
-.table-search:focus{outline:none;border-color:var(--accent)}
-.table-search::placeholder{color:var(--text3)}
-
-table{width:100%;border-collapse:collapse}
-thead{background:var(--surface2)}
-th{text-align:left;padding:11px 16px;font-size:.72rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
-td{padding:12px 16px;font-size:.85rem;border-bottom:1px solid var(--border)}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:rgba(0,229,160,.03)}
-
-.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
-.status-dot.online{background:var(--accent);box-shadow:0 0 6px var(--accentGlow)}
-.status-dot.offline{background:var(--red)}
-
-.vendor-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600;background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
-.mac{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text2)}
-.response-time{font-family:'JetBrains Mono',monospace;font-size:.78rem}
-.rt-good{color:var(--accent)}
-.rt-ok{color:var(--amber)}
-.rt-bad{color:var(--red)}
-
-/* Toast notification */
-.toast-container{position:fixed;top:20px;right:20px;z-index:1000;display:flex;flex-direction:column;gap:10px}
-.toast{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px;display:flex;align-items:center;gap:12px;font-size:.85rem;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:slideIn .3s ease;min-width:320px}
-.toast.success{border-color:var(--accent)}
-.toast.warning{border-color:var(--amber)}
-@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
-.toast-icon{font-size:1.1rem}
-
-/* Responsive */
-@media(max-width:900px){
-  .app{grid-template-columns:1fr}
-  .sidebar{display:none}
-  .stats-grid{grid-template-columns:repeat(2,1fr)}
-  .charts-row{grid-template-columns:1fr}
-  .main{padding:16px}
+@media (max-width: 960px) {
+  .intro, .over, .two { grid-template-columns: minmax(0, 1fr); }
+  .intro { align-items: start; padding-top: 36px; }
+  .over { gap: 36px; }
 }
-
-/* Scan lines animation */
-.scan-line{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0;pointer-events:none}
-.scanning .scan-line{animation:scanMove 1.5s ease-in-out infinite;opacity:1}
-@keyframes scanMove{0%{top:0}100%{top:100%}}
-
-/* Activity feed */
-.activity-feed{display:flex;flex-direction:column;gap:2px}
-.activity-item{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:.82rem}
-.activity-item .time{color:var(--text3);font-size:.72rem;min-width:55px;font-family:'JetBrains Mono',monospace}
-.activity-item .event-icon{font-size:.9rem}
-
-/* Map placeholder */
-.map-area{background:var(--surface2);border-radius:8px;padding:40px;text-align:center;color:var(--text3);border:1px dashed var(--border)}
-
-/* Page transitions */
-.page{display:none}
-.page.active{display:block;animation:fadeIn .25s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  .map { gap: 3px; }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .acts .btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: no-preference) { .btn, .link, .tabs button { transition: background-color .15s, border-color .15s, color .15s; } }
 </style>
+<meta property="og:image" content="https://siteq8.github.io/LANEye/about/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="about/guide.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
 
-<div class="glow-orb g1"></div>
-<div class="glow-orb g2"></div>
-
-<div class="app">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="sidebar-logo">
-      <div class="icon">🔍</div>
-      <div>
-        <h1>LANEye</h1>
-        <span>Network Scanner</span>
-      </div>
-    </div>
-
-    <nav class="nav">
-      <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        Dashboard
-      </div>
-      <div class="nav-item" data-page="hosts" onclick="showPage('hosts',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-        Host Inventory
-      </div>
-      <div class="nav-item" data-page="alerts" onclick="showPage('alerts',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
-        Alerts
-      </div>
-      <div class="nav-item" data-page="settings" onclick="showPage('settings',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        Settings
-      </div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="about/mark.svg" width="40" height="40" alt="">LANEye</a>
+    <nav class="links" aria-label="Site">
+      <a class="link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a>
+      <button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
+      <a class="link" href="https://github.com/SiteQ8/LANEye">Code on GitHub</a>
     </nav>
+  </div>
+</header>
 
-    <div class="sidebar-footer">
-      <div>LANEye <span class="badge">v1.1.0</span></div>
-      <div style="margin-top:6px">by <a href="https://github.com/SiteQ8" target="_blank">SiteQ8</a> · Made in 🇰🇼</div>
+<main id="main" class="wrap">
+  <section class="intro">
+    <div>
+      <h1>Who is on the network</h1>
+      <p>LANEye looks over one subnet every minute, keeps a list of the hosts it has seen, and sends a message when a new one appears or a known one stops answering.</p>
     </div>
-  </aside>
+    <div class="acts">
+      <button type="button" class="btn first" id="scan">Scan again</button>
+      <button type="button" class="btn" id="save">Save as CSV</button>
+    </div>
+  </section>
+  <p class="demo-note"><b>Demo data:</b> the hosts here are samples that only show how the tool works, and nothing is scanned from this page. The tool runs on your own network and answers through an API.</p>
 
-  <!-- Main Content -->
-  <main class="main">
+  <div class="tabs" id="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" id="tab-hosts" aria-controls="hosts" aria-selected="false">Hosts</button>
+    <button type="button" role="tab" id="tab-alerts" aria-controls="alerts" aria-selected="false">Alerts</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="settings" aria-selected="false">Settings</button>
+  </div>
 
-    <!-- DASHBOARD PAGE -->
-    <div class="page active" id="page-dashboard">
-      <div class="page-header">
-        <h2>Dashboard</h2>
-        <div class="header-actions">
-          <button class="btn btn-outline" onclick="exportData()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-            Export
-          </button>
-          <button class="btn btn-primary" id="scanBtn" onclick="startScan()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            Scan Now
-          </button>
-        </div>
+  <section class="page" id="overview" role="tabpanel" aria-labelledby="tab-overview">
+    <div class="over">
+      <div id="subnet">
+        <h2>192.168.1.0/24, address by address</h2>
+        <div class="map" id="map"></div>
+        <p class="key"><span><i></i>Online</span><span><i class="offline"></i>Offline</span><span><i class="new"></i>New in the last scan</span></p>
       </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon green">📡</div>
-          <div class="stat-label">Total Hosts</div>
-          <div class="stat-value" id="stat-total">24</div>
-          <div class="stat-change up">↑ 3 new this session</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon blue">🟢</div>
-          <div class="stat-label">Online</div>
-          <div class="stat-value" id="stat-online">19</div>
-          <div class="stat-change up">↑ 2 since last scan</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon red">🔴</div>
-          <div class="stat-label">Offline</div>
-          <div class="stat-value" id="stat-offline">5</div>
-          <div class="stat-change down">↓ 1 went offline</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon amber">⚡</div>
-          <div class="stat-label">Avg Response</div>
-          <div class="stat-value" id="stat-avg">2.4<span style="font-size:.8rem;color:var(--text3)">ms</span></div>
-          <div class="stat-change up">↑ faster than avg</div>
-        </div>
-      </div>
-
-      <div class="charts-row">
-        <div class="chart-card">
-          <h3><span class="dot"></span> Host Activity (Last 24h)</h3>
-          <div class="bar-chart" id="barChart"></div>
-        </div>
-        <div class="chart-card">
-          <h3><span class="dot"></span> Vendor Distribution</h3>
-          <div class="donut-wrap">
-            <div class="donut">
-              <svg viewBox="0 0 120 120" width="120" height="120">
-                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--border)" stroke-width="12"/>
-                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--accent)" stroke-width="12"
-                  stroke-dasharray="110 204" stroke-linecap="round"/>
-                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--blue)" stroke-width="12"
-                  stroke-dasharray="63 251" stroke-dashoffset="-110" stroke-linecap="round"/>
-                <circle cx="60" cy="60" r="50" fill="none" stroke="var(--amber)" stroke-width="12"
-                  stroke-dasharray="47 267" stroke-dashoffset="-173" stroke-linecap="round"/>
-                <circle cx="60" cy="60" r="50" fill="none" stroke="#8b5cf6" stroke-width="12"
-                  stroke-dasharray="31 283" stroke-dashoffset="-220" stroke-linecap="round"/>
-              </svg>
-              <div class="donut-center">
-                <div class="big">24</div>
-                <div class="small">devices</div>
-              </div>
-            </div>
-            <div class="donut-legend">
-              <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Apple (8)</div>
-              <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div> TP-Link (5)</div>
-              <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div> Samsung (4)</div>
-              <div class="legend-item"><div class="legend-dot" style="background:#8b5cf6"></div> Others (7)</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="charts-row" style="grid-template-columns:1fr 1fr">
-        <div class="chart-card">
-          <h3><span class="dot"></span> Recent Activity</h3>
-          <div class="activity-feed">
-            <div class="activity-item"><span class="time">14:32</span><span class="event-icon">🟢</span> <strong>192.168.1.45</strong> &nbsp;came online — Apple MacBook</div>
-            <div class="activity-item"><span class="time">14:28</span><span class="event-icon">🔴</span> <strong>192.168.1.102</strong> &nbsp;went offline — TP-Link Router</div>
-            <div class="activity-item"><span class="time">14:15</span><span class="event-icon">🆕</span> <strong>192.168.1.67</strong> &nbsp;new device — Samsung Smart TV</div>
-            <div class="activity-item"><span class="time">14:01</span><span class="event-icon">📡</span> Full scan completed — 24 hosts found</div>
-            <div class="activity-item"><span class="time">13:45</span><span class="event-icon">🟢</span> <strong>192.168.1.12</strong> &nbsp;came online — Raspberry Pi</div>
-            <div class="activity-item"><span class="time">13:30</span><span class="event-icon">⚡</span> Scan interval changed to 60s</div>
-          </div>
-        </div>
-        <div class="chart-card">
-          <h3><span class="dot"></span> Network Topology</h3>
-          <div class="map-area">
-            <div style="font-size:2rem;margin-bottom:8px">🗺️</div>
-            Interactive network map available<br>in the full application
-          </div>
-        </div>
+      <div>
+        <dl class="figures" id="figures"></dl>
+        <section class="part" id="events">
+          <h2>What changed</h2>
+          <ul class="list" id="event-list"></ul>
+        </section>
       </div>
     </div>
-
-    <!-- HOSTS PAGE -->
-    <div class="page" id="page-hosts">
-      <div class="page-header">
-        <h2>Host Inventory</h2>
-        <div class="header-actions">
-          <button class="btn btn-outline" onclick="exportData()">Export CSV</button>
-          <button class="btn btn-primary" onclick="startScan()">Scan Now</button>
-        </div>
-      </div>
-
-      <div class="table-card">
-        <div class="table-header">
-          <h3>Discovered Devices</h3>
-          <input type="text" class="table-search" placeholder="Search by IP, MAC, vendor..." id="hostSearch" oninput="filterHosts()">
-        </div>
-        <div style="overflow-x:auto">
-        <table>
-          <thead>
-            <tr>
-              <th>Status</th>
-              <th>IP Address</th>
-              <th>MAC Address</th>
-              <th>Vendor</th>
-              <th>Hostname</th>
-              <th>Response</th>
-              <th>Last Seen</th>
-            </tr>
-          </thead>
-          <tbody id="hostTableBody"></tbody>
-        </table>
-        </div>
-      </div>
+    <div class="two">
+      <section class="part" id="vendors">
+        <h2>Who made them</h2>
+        <ul class="bars" id="vendor-list"></ul>
+        <p><span id="vendor-once"></span> The maker comes from the first half of the MAC address. One the tool does not know is shown as Unknown, and those are the first to look into.</p>
+      </section>
+      <section class="part" id="day">
+        <h2>Hosts online through the day</h2>
+        <div class="day" id="hours" role="img" aria-label="Hosts online in each hour of the last day, between 12 and 24"></div>
+        <p class="hours"><span>00:00</span><span>12:00</span><span>23:00</span></p>
+      </section>
     </div>
+  </section>
 
-    <!-- ALERTS PAGE -->
-    <div class="page" id="page-alerts">
-      <div class="page-header">
-        <h2>Alerts & Notifications</h2>
-      </div>
-      <div class="chart-card" style="margin-bottom:16px">
-        <h3><span class="dot"></span> Notification Channels</h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px">
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px">
-            <span style="font-size:1.4rem">📱</span>
-            <div><div style="font-weight:600;font-size:.9rem">Telegram</div><div style="font-size:.75rem;color:var(--accent)">Connected</div></div>
-          </div>
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px">
-            <span style="font-size:1.4rem">💬</span>
-            <div><div style="font-weight:600;font-size:.9rem">Slack</div><div style="font-size:.75rem;color:var(--accent)">Connected</div></div>
-          </div>
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px">
-            <span style="font-size:1.4rem">🎮</span>
-            <div><div style="font-weight:600;font-size:.9rem">Discord</div><div style="font-size:.75rem;color:var(--text3)">Not configured</div></div>
-          </div>
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px">
-            <span style="font-size:1.4rem">📧</span>
-            <div><div style="font-weight:600;font-size:.9rem">Email</div><div style="font-size:.75rem;color:var(--accent)">Connected</div></div>
-          </div>
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;display:flex;align-items:center;gap:12px">
-            <span style="font-size:1.4rem">🔗</span>
-            <div><div style="font-weight:600;font-size:.9rem">Webhooks</div><div style="font-size:.75rem;color:var(--accent)">Connected</div></div>
-          </div>
-        </div>
-      </div>
-      <div class="chart-card">
-        <h3><span class="dot"></span> Alert History</h3>
-        <div class="activity-feed" style="margin-top:8px">
-          <div class="activity-item"><span class="time">14:32</span><span class="event-icon">🟢</span> Host online: 192.168.1.45 — sent to Telegram, Slack</div>
-          <div class="activity-item"><span class="time">14:28</span><span class="event-icon">🔴</span> Host offline: 192.168.1.102 — sent to Telegram, Email</div>
-          <div class="activity-item"><span class="time">14:15</span><span class="event-icon">🆕</span> New device: 192.168.1.67 — sent to all channels</div>
-          <div class="activity-item"><span class="time">13:01</span><span class="event-icon">📡</span> Scan complete: 24 hosts — sent to Webhook</div>
-          <div class="activity-item"><span class="time">12:15</span><span class="event-icon">🔴</span> Host offline: 192.168.1.88 — sent to Telegram</div>
-          <div class="activity-item"><span class="time">11:45</span><span class="event-icon">🆕</span> New device: 192.168.1.55 — sent to all channels</div>
-        </div>
-      </div>
-    </div>
+  <section class="page" id="hosts" role="tabpanel" aria-labelledby="tab-hosts" hidden>
+    <label class="find" for="find">Find a host
+      <input id="find" type="search" placeholder="Address, name, maker or MAC">
+    </label>
+    <div class="sheet"><table>
+      <thead><tr><th>State</th><th>Address</th><th>Name</th><th>Maker</th><th>MAC address</th><th>Answered in</th><th>Last seen</th></tr></thead>
+      <tbody id="host-rows"></tbody>
+    </table></div>
+  </section>
 
-    <!-- SETTINGS PAGE -->
-    <div class="page" id="page-settings">
-      <div class="page-header">
-        <h2>Settings</h2>
-      </div>
-      <div class="chart-card" style="margin-bottom:16px">
-        <h3><span class="dot"></span> Scanner Configuration</h3>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
-          <div>
-            <label style="font-size:.78rem;color:var(--text3);display:block;margin-bottom:6px">Network Interface</label>
-            <input type="text" value="eth0" class="table-search" style="width:100%">
-          </div>
-          <div>
-            <label style="font-size:.78rem;color:var(--text3);display:block;margin-bottom:6px">Subnet (CIDR)</label>
-            <input type="text" value="192.168.1.0/24" class="table-search" style="width:100%">
-          </div>
-          <div>
-            <label style="font-size:.78rem;color:var(--text3);display:block;margin-bottom:6px">Scan Interval (seconds)</label>
-            <input type="number" value="60" class="table-search" style="width:100%">
-          </div>
-          <div>
-            <label style="font-size:.78rem;color:var(--text3);display:block;margin-bottom:6px">Timeout (seconds)</label>
-            <input type="number" value="3" class="table-search" style="width:100%">
-          </div>
-        </div>
-        <button class="btn btn-primary" style="margin-top:20px">Save Configuration</button>
-      </div>
-      <div class="chart-card">
-        <h3><span class="dot"></span> Integrations</h3>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px">
-            <div style="font-weight:600;margin-bottom:4px">📊 Elasticsearch</div>
-            <div style="font-size:.82rem;color:var(--text3)">http://localhost:9200</div>
-            <div style="font-size:.75rem;color:var(--text3);margin-top:4px">Index: laneye-hosts</div>
-          </div>
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px">
-            <div style="font-weight:600;margin-bottom:4px">📈 Grafana + Prometheus</div>
-            <div style="font-size:.82rem;color:var(--text3)">Metrics: /metrics</div>
-            <div style="font-size:.75rem;color:var(--accent);margin-top:4px">Active</div>
-          </div>
-        </div>
-      </div>
-    </div>
+  <section class="page" id="alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+    <section>
+      <h2>Where messages can go</h2>
+      <div class="sheet"><table>
+        <thead><tr><th>Channel</th><th>What it needs in config.yaml</th></tr></thead>
+        <tbody>
+          <tr><td>Telegram</td><td><code>bot_token</code> and <code>chat_id</code></td></tr>
+          <tr><td>Slack</td><td><code>webhook_url</code></td></tr>
+          <tr><td>Discord</td><td><code>webhook_url</code></td></tr>
+          <tr><td>Email</td><td>The SMTP server, the account and the two addresses</td></tr>
+          <tr><td>Webhook</td><td><code>url</code>, which receives the message as JSON</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="part">
+      <h2>What the messages say</h2>
+      <ul class="list" id="message-list"></ul>
+    </section>
+  </section>
 
-  </main>
-</div>
+  <section class="page" id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <h2>The settings are in config.yaml</h2>
+    <div class="sheet"><table>
+      <thead><tr><th>Setting</th><th>As it comes</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>scanning.interface</code></td><td>eth0</td><td>The network card the requests leave from</td></tr>
+        <tr><td><code>scanning.subnet</code></td><td>192.168.1.0/24</td><td>The addresses it looks over</td></tr>
+        <tr><td><code>scanning.interval</code></td><td>60</td><td>Seconds between one scan and the next</td></tr>
+        <tr><td><code>scanning.timeout</code></td><td>3</td><td>Seconds to wait for an answer</td></tr>
+        <tr><td><code>database.path</code></td><td>/data/laneye.db</td><td>The file that keeps the hosts and what happened to them</td></tr>
+        <tr><td><code>notifications.channels</code></td><td>telegram, slack, webhook</td><td>Which channels are used once they are filled in</td></tr>
+        <tr><td><code>elk.enabled</code></td><td>false</td><td>Whether each scan is also sent to Elasticsearch</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
 
-<div class="toast-container" id="toasts"></div>
+<footer class="foot"><div class="wrap">Run LANEye only on networks you own or have written permission to test.</div></footer>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
-// Demo host data
-const demoHosts = [
-  { ip:"192.168.1.1", mac:"30:B5:C2:1A:2B:3C", vendor:"TP-Link", hostname:"gateway.local", status:"online", response:0.8, seen:"2 min ago" },
-  { ip:"192.168.1.5", mac:"D8:9E:F3:44:55:66", vendor:"Apple", hostname:"macbook-pro.local", status:"online", response:1.2, seen:"2 min ago" },
-  { ip:"192.168.1.10", mac:"A4:83:E7:AA:BB:CC", vendor:"Apple", hostname:"iphone-ali.local", status:"online", response:2.1, seen:"2 min ago" },
-  { ip:"192.168.1.12", mac:"B8:27:EB:11:22:33", vendor:"Raspberry Pi", hostname:"pihole.local", status:"online", response:0.9, seen:"2 min ago" },
-  { ip:"192.168.1.15", mac:"00:E0:4C:55:66:77", vendor:"Realtek", hostname:"desktop-pc.local", status:"online", response:1.5, seen:"2 min ago" },
-  { ip:"192.168.1.20", mac:"94:18:82:DE:AD:01", vendor:"Synology", hostname:"nas.local", status:"online", response:1.1, seen:"2 min ago" },
-  { ip:"192.168.1.25", mac:"18:D6:C7:12:34:56", vendor:"Ubiquiti", hostname:"unifi-ap.local", status:"online", response:0.7, seen:"2 min ago" },
-  { ip:"192.168.1.30", mac:"50:C7:BF:78:90:AB", vendor:"TP-Link", hostname:"switch-01.local", status:"online", response:0.6, seen:"2 min ago" },
-  { ip:"192.168.1.35", mac:"D8:9E:F3:CD:EF:01", vendor:"Apple", hostname:"ipad-air.local", status:"online", response:3.2, seen:"5 min ago" },
-  { ip:"192.168.1.40", mac:"F0:18:98:23:45:67", vendor:"Apple", hostname:"apple-tv.local", status:"online", response:1.8, seen:"2 min ago" },
-  { ip:"192.168.1.45", mac:"D8:9E:F3:89:AB:CD", vendor:"Apple", hostname:"macbook-air.local", status:"online", response:2.4, seen:"2 min ago" },
-  { ip:"192.168.1.50", mac:"04:95:E6:34:56:78", vendor:"Google", hostname:"nest-hub.local", status:"online", response:2.8, seen:"5 min ago" },
-  { ip:"192.168.1.55", mac:"00:50:F2:AA:11:22", vendor:"Microsoft", hostname:"xbox-series.local", status:"online", response:1.9, seen:"10 min ago" },
-  { ip:"192.168.1.60", mac:"30:B5:C2:99:88:77", vendor:"TP-Link", hostname:"smart-plug-01.local", status:"online", response:4.1, seen:"2 min ago" },
-  { ip:"192.168.1.65", mac:"E0:24:7F:44:33:22", vendor:"Huawei", hostname:null, status:"online", response:2.0, seen:"2 min ago" },
-  { ip:"192.168.1.67", mac:"C8:3A:35:55:66:77", vendor:"Samsung", hostname:"samsung-tv.local", status:"online", response:3.5, seen:"15 min ago" },
-  { ip:"192.168.1.70", mac:"D8:9E:F3:11:00:FF", vendor:"Apple", hostname:"homepod.local", status:"online", response:1.6, seen:"5 min ago" },
-  { ip:"192.168.1.75", mac:"50:C7:BF:AB:CD:EF", vendor:"TP-Link", hostname:"camera-01.local", status:"online", response:5.2, seen:"2 min ago" },
-  { ip:"192.168.1.80", mac:"AC:DE:48:12:34:56", vendor:"Apple", hostname:"watch-ali.local", status:"online", response:4.8, seen:"10 min ago" },
-  { ip:"192.168.1.88", mac:"20:CF:30:67:89:AB", vendor:"ASUS", hostname:null, status:"offline", response:0, seen:"3 hours ago" },
-  { ip:"192.168.1.95", mac:"00:15:5D:AA:BB:CC", vendor:"Microsoft Hyper-V", hostname:"vm-server.local", status:"offline", response:0, seen:"1 hour ago" },
-  { ip:"192.168.1.100", mac:"08:00:27:CD:EF:01", vendor:"VirtualBox", hostname:"dev-vm.local", status:"offline", response:0, seen:"2 hours ago" },
-  { ip:"192.168.1.102", mac:"30:B5:C2:FE:DC:BA", vendor:"TP-Link", hostname:"extender.local", status:"offline", response:0, seen:"30 min ago" },
-  { ip:"192.168.1.110", mac:"52:54:00:11:22:33", vendor:"QEMU/KVM", hostname:"test-vm.local", status:"offline", response:0, seen:"5 hours ago" },
+// The sample network of the demo
+const hosts = [
+  { ip: 1, mac: '30:B5:C2:1A:2B:3C', vendor: 'TP-Link', name: 'gateway.local', ms: 0.8, seen: '2 minutes ago' },
+  { ip: 5, mac: 'D8:9E:F3:44:55:66', vendor: 'Apple', name: 'macbook-pro.local', ms: 1.2, seen: '2 minutes ago' },
+  { ip: 10, mac: 'A4:83:E7:AA:BB:CC', vendor: 'Apple', name: 'iphone-01.local', ms: 2.1, seen: '2 minutes ago' },
+  { ip: 12, mac: 'B8:27:EB:11:22:33', vendor: 'Raspberry Pi', name: 'dns-filter.local', ms: 0.9, seen: '2 minutes ago' },
+  { ip: 15, mac: '00:E0:4C:55:66:77', vendor: 'Realtek', name: 'desktop-pc.local', ms: 1.5, seen: '2 minutes ago' },
+  { ip: 20, mac: '94:18:82:DE:AD:01', vendor: 'Synology', name: 'nas.local', ms: 1.1, seen: '2 minutes ago' },
+  { ip: 25, mac: '18:D6:C7:12:34:56', vendor: 'Ubiquiti', name: 'unifi-ap.local', ms: 0.7, seen: '2 minutes ago' },
+  { ip: 30, mac: '50:C7:BF:78:90:AB', vendor: 'TP-Link', name: 'switch-01.local', ms: 0.6, seen: '2 minutes ago' },
+  { ip: 35, mac: 'D8:9E:F3:CD:EF:01', vendor: 'Apple', name: 'ipad-air.local', ms: 3.2, seen: '5 minutes ago' },
+  { ip: 40, mac: 'F0:18:98:23:45:67', vendor: 'Apple', name: 'apple-tv.local', ms: 1.8, seen: '2 minutes ago' },
+  { ip: 45, mac: 'D8:9E:F3:89:AB:CD', vendor: 'Apple', name: 'macbook-air.local', ms: 2.4, seen: '2 minutes ago' },
+  { ip: 50, mac: '04:95:E6:34:56:78', vendor: 'Google', name: 'nest-hub.local', ms: 2.8, seen: '5 minutes ago' },
+  { ip: 55, mac: '00:50:F2:AA:11:22', vendor: 'Unknown', name: 'games-console.local', ms: 1.9, seen: '10 minutes ago' },
+  { ip: 60, mac: '30:B5:C2:99:88:77', vendor: 'TP-Link', name: 'smart-plug-01.local', ms: 4.1, seen: '2 minutes ago' },
+  { ip: 65, mac: 'E0:24:7F:44:33:22', vendor: 'Huawei', name: '', ms: 2.0, seen: '2 minutes ago' },
+  { ip: 67, mac: 'C8:3A:35:55:66:77', vendor: 'Unknown', name: 'living-room-tv.local', ms: 3.5, seen: '15 minutes ago' },
+  { ip: 70, mac: 'D8:9E:F3:11:00:FF', vendor: 'Apple', name: 'homepod.local', ms: 1.6, seen: '5 minutes ago' },
+  { ip: 75, mac: '50:C7:BF:AB:CD:EF', vendor: 'TP-Link', name: 'camera-01.local', ms: 5.2, seen: '2 minutes ago' },
+  { ip: 80, mac: 'AC:DE:48:12:34:56', vendor: 'Apple', name: 'watch-01.local', ms: 4.8, seen: '10 minutes ago' },
+  { ip: 88, mac: '20:CF:30:67:89:AB', vendor: 'ASUS', name: '', ms: 0, seen: '3 hours ago', off: true },
+  { ip: 95, mac: '00:15:5D:AA:BB:CC', vendor: 'Microsoft Hyper-V', name: 'vm-server.local', ms: 0, seen: '1 hour ago', off: true },
+  { ip: 100, mac: '08:00:27:CD:EF:01', vendor: 'VirtualBox', name: 'dev-vm.local', ms: 0, seen: '2 hours ago', off: true },
+  { ip: 102, mac: '30:B5:C2:FE:DC:BA', vendor: 'TP-Link', name: 'extender.local', ms: 0, seen: '30 minutes ago', off: true },
+  { ip: 110, mac: '52:54:00:11:22:33', vendor: 'QEMU/KVM', name: 'test-vm.local', ms: 0, seen: '5 hours ago', off: true }
 ];
+// what the rehearsed scans of the demo find, in turn
+const waiting = [
+  { ip: 133, mac: 'DC:A6:32:7A:10:4E', vendor: 'Raspberry Pi', name: '', ms: 1.3 },
+  { ip: 171, mac: '7E:41:0C:5B:22:90', vendor: 'Unknown', name: '', ms: 6.7 },
+  { ip: 204, mac: '2C:56:DC:0F:33:18', vendor: 'ASUS', name: 'visitor-laptop.local', ms: 3.9 }
+];
+// how many minutes ago, which host, and what happened to it
+const events = [
+  [3, 45, 'answered again, macbook-air.local'],
+  [30, 102, 'stopped answering, extender.local'],
+  [44, 67, 'is new on the network, maker unknown'],
+  [62, 95, 'stopped answering, vm-server.local'],
+  [75, 12, 'answered again, dns-filter.local'],
+  [124, 100, 'stopped answering, dev-vm.local'],
+  [183, 88, 'stopped answering'],
+  [195, 55, 'is new on the network, maker unknown']
+];
+const online = [12, 15, 18, 14, 19, 22, 24, 20, 18, 23, 21, 19, 17, 22, 24, 18, 15, 20, 23, 19, 21, 24, 22, 20];
 
-// Render host table
-function renderHosts(hosts) {
-  const tbody = document.getElementById('hostTableBody');
-  tbody.innerHTML = hosts.map(h => `
-    <tr>
-      <td><span class="status-dot ${h.status}"></span>${h.status}</td>
-      <td><strong class="mono">${h.ip}</strong></td>
-      <td><span class="mac">${h.mac}</span></td>
-      <td><span class="vendor-badge">${h.vendor}</span></td>
-      <td>${h.hostname || '<span style="color:var(--text3)">—</span>'}</td>
-      <td><span class="response-time ${h.response<2?'rt-good':h.response<4?'rt-ok':'rt-bad'}">${h.response?h.response+'ms':'—'}</span></td>
-      <td style="color:var(--text3);font-size:.8rem">${h.seen}</td>
-    </tr>
-  `).join('');
+const el = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const address = h => '192.168.1.' + h.ip;
+const state = h => h.off ? 'offline' : h.fresh ? 'new' : 'online';
+const clock = ago => new Date(Date.now() - ago * 60000).toTimeString().slice(0, 5);
+const word = { online: 'Online', offline: 'Offline', new: 'New' };
+
+function drawMap() {
+  const at = Object.fromEntries(hosts.map(h => [h.ip, h]));
+  el('map').innerHTML = Array.from({ length: 256 }, (_, i) => at[i]
+    ? `<button type="button" class="${state(at[i])}" data-ip="${address(at[i])}" title="${address(at[i])}, ${esc(at[i].name || at[i].vendor)}, ${word[state(at[i])].toLowerCase()}" aria-label="${address(at[i])}, ${esc(at[i].name || at[i].vendor)}, ${word[state(at[i])].toLowerCase()}"></button>`
+    : '<span></span>').join('');
 }
-
-function filterHosts() {
-  const q = document.getElementById('hostSearch').value.toLowerCase();
-  const filtered = demoHosts.filter(h =>
-    h.ip.includes(q) || h.mac.toLowerCase().includes(q) ||
-    h.vendor.toLowerCase().includes(q) || (h.hostname||'').toLowerCase().includes(q)
-  );
-  renderHosts(filtered);
+function drawFigures() {
+  const on = hosts.filter(h => !h.off), times = on.map(h => h.ms).sort((a, b) => a - b);
+  el('figures').innerHTML = [['Hosts', hosts.length], ['Online', on.length], ['Offline', hosts.length - on.length], ['Typical answer', times[Math.floor(times.length / 2)].toFixed(1) + ' ms']]
+    .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
 }
-
-// Bar chart
-function renderBarChart() {
-  const chart = document.getElementById('barChart');
-  const data = [12,15,18,14,19,22,24,20,18,23,21,19,17,22,24,18,15,20,23,19,21,24,22,20];
-  const max = Math.max(...data);
-  chart.innerHTML = data.map((v,i) => {
-    const h = (v/max)*100;
-    const color = i===data.length-1 ? 'var(--accent)' : i>=data.length-3 ? 'var(--accent2)' : 'var(--border)';
-    return `<div class="bar" style="height:${h}%;background:${color}"><span class="bar-tip">${String(i).padStart(2,'0')}:00 — ${v} hosts</span></div>`;
-  }).join('');
+function drawEvents() {
+  const line = ([ago, ip, what]) => `<li><time>${clock(ago)}</time><span><b>192.168.1.${ip}</b> ${esc(what)}</span></li>`;
+  el('event-list').innerHTML = events.slice(0, 8).map(line).join('');
+  // only an arrival and a silence are worth a message
+  el('message-list').innerHTML = events.filter(e => !e[2].startsWith('answered')).map(line).join('');
 }
-
-// Navigation
-function showPage(page, el) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('page-'+page).classList.add('active');
-  if(el) el.classList.add('active');
+function drawVendors() {
+  const count = {};
+  hosts.forEach(h => { count[h.vendor] = (count[h.vendor] || 0) + 1; });
+  const list = Object.entries(count).sort((a, b) => b[1] - a[1]), many = list.filter(v => v[1] > 1), once = list.length - many.length;
+  const most = many[0][1];
+  el('vendor-once').textContent = once ? `${once} more makers have one host each.` : '';
+  el('vendor-list').innerHTML = many.map(([name, n]) => `<li><span>${esc(name)}</span><span class="track"><span style="width:${n / most * 100}%"></span></span><b>${n}</b></li>`).join('');
 }
-
-// Toast
-function showToast(msg, type='success') {
-  const c = document.getElementById('toasts');
-  const icon = type==='success' ? '✅' : '⚠️';
-  const t = document.createElement('div');
-  t.className = `toast ${type}`;
-  t.innerHTML = `<span class="toast-icon">${icon}</span>${msg}`;
-  c.appendChild(t);
-  setTimeout(() => t.remove(), 4000);
+function drawHosts() {
+  const q = el('find').value.trim().toLowerCase();
+  const list = hosts.filter(h => !q || [address(h), h.mac, h.vendor, h.name].join(' ').toLowerCase().includes(q)).sort((a, b) => a.ip - b.ip);
+  el('host-rows').innerHTML = list.length ? list.map(h => `<tr>
+    <td class="is-${state(h)}">${word[state(h)]}</td><td class="whole">${address(h)}</td><td>${esc(h.name)}</td><td>${esc(h.vendor)}</td>
+    <td class="whole">${h.mac}</td><td class="whole">${h.off ? '' : h.ms.toFixed(1) + ' ms'}</td><td class="whole">${h.seen}</td></tr>`).join('') : '<tr><td colspan="7" class="dim">No host matches</td></tr>';
 }
+function draw() { drawMap(); drawFigures(); drawEvents(); drawVendors(); drawHosts(); }
 
-// Scan simulation
-let scanning = false;
-function startScan() {
-  if(scanning) return;
-  scanning = true;
-  const btn = document.getElementById('scanBtn');
-  btn.classList.add('scanning');
-  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg> Scanning...';
-  showToast('Scan started on 192.168.1.0/24');
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function show(name) {
+  tabs.forEach(t => {
+    const on = t.getAttribute('aria-controls') === name;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    el(t.getAttribute('aria-controls')).hidden = !on;
+  });
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => show(t.getAttribute('aria-controls')));
+  t.addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    next.click(); next.focus();
+  });
+});
 
+function say(words) {
+  const t = el('toast');
+  t.textContent = words; t.classList.add('show');
+  clearTimeout(say.timer); say.timer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+el('scan').addEventListener('click', () => {
+  const b = el('scan');
+  b.disabled = true; b.textContent = 'Scanning...';
   setTimeout(() => {
-    // "Find" a new host
-    const newCount = Math.floor(Math.random()*3)+1;
-    document.getElementById('stat-total').textContent = 24+newCount;
-    document.getElementById('stat-online').textContent = 19+newCount;
-
-    btn.classList.remove('scanning');
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg> Scan Now';
-    scanning = false;
-    showToast(`Scan complete — ${24+newCount} hosts found, ${newCount} new`);
-  }, 3000);
-}
-
-function exportData() {
-  showToast('Exported 24 hosts to CSV');
-}
-
-// Init
-renderHosts(demoHosts);
-renderBarChart();
-
-// Add spin keyframe
-const style = document.createElement('style');
-style.textContent = '@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}';
-document.head.appendChild(style);
+    b.disabled = false; b.textContent = 'Scan again';
+    hosts.forEach(h => { h.fresh = false; });
+    const found = waiting.shift();
+    if (found) {
+      hosts.push({ ...found, seen: 'just now', fresh: true });
+      events.unshift([0, found.ip, 'is new on the network, ' + (found.vendor === 'Unknown' ? 'maker unknown' : 'made by ' + found.vendor)]);
+    }
+    draw();
+    say(found ? `${address(found)} is new on the network` : 'Nothing new on the network');
+  }, 2200);
+});
+el('save').addEventListener('click', () => {
+  // the same columns as /api/export/csv
+  const rows = ['ip,mac,vendor,hostname,status,last_seen', ...hosts.map(h => [address(h), h.mac, h.vendor, h.name, h.off ? 'offline' : 'online', h.seen].join(','))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+  a.download = 'laneye-hosts.csv'; a.click();
+  say(`Saved ${hosts.length} hosts`);
+});
+el('map').addEventListener('click', e => {
+  const b = e.target.closest('[data-ip]');
+  if (!b) return;
+  el('find').value = b.dataset.ip; drawHosts(); show('hosts');
+});
+el('find').addEventListener('input', drawHosts);
+el('hours').innerHTML = online.map((n, i) => `<span style="height:${n / 24 * 100}%" title="${String(i).padStart(2, '0')}:00, ${n} hosts"></span>`).join('');
+// the tour walks through the overview
+document.addEventListener('click', e => { if (e.target.closest('[data-tour]')) show('overview'); }, true);
+draw();
 </script>
+<!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">LANEye عمل مستقل لعلي العنزي، وهذه الصفحة عرض بأجهزة وهمية لا يفحص شيئا، أما الأداة نفسها فترسل طلبات ARP إلى كل عنوان في الشبكة الفرعية، فلا تشغلها إلا على شبكات تملكها أو معك إذن مكتوب بفحصها.</span><span data-l="en" lang="en" dir="ltr">LANEye is independent work by Ali AlEnezi. This page is a demo with made up hosts and scans nothing. The tool itself sends ARP requests to every address of a subnet, so run it only on networks you own or have written permission to test.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at="#scan" hidden><h2><span data-l="ar" lang="ar" dir="rtl">جرب فحصا</span><span data-l="en" lang="en" dir="ltr">Try a scan</span></h2><p><span data-l="ar" lang="ar" dir="rtl">في هذا العرض يضيف كل فحص جهازا وهميا، فترى في الأقسام التالية كيف يظهر الجديد.</span><span data-l="en" lang="en" dir="ltr">In this demo each scan adds a made up host, and the parts below show it appear.</span></p></div>
+      <div class="sq-step" data-at="#tabs" hidden><h2><span data-l="ar" lang="ar" dir="rtl">أربعة عروض</span><span data-l="en" lang="en" dir="ltr">Four views</span></h2><p><span data-l="ar" lang="ar" dir="rtl">نظرة عامة، ثم قائمة الأجهزة، ثم التنبيهات، ثم الإعدادات.</span><span data-l="en" lang="en" dir="ltr">The overview, the list of hosts, the alerts and the settings.</span></p></div>
+      <div class="sq-step" data-at="#subnet" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الشبكة عنوانا عنوانا</span><span data-l="en" lang="en" dir="ltr">The subnet, address by address</span></h2><p><span data-l="ar" lang="ar" dir="rtl">لكل عنوان مربع، فاضغط أي مربع مضيء لتعرف الجهاز الذي خلفه.</span><span data-l="en" lang="en" dir="ltr">Every address has its square. Press a lit one to see the host behind it.</span></p></div>
+      <div class="sq-step" data-at="#figures" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الأعداد الآن</span><span data-l="en" lang="en" dir="ltr">The count now</span></h2><p><span data-l="ar" lang="ar" dir="rtl">كم جهازا سجل، وكم منها يجيب، وكم يستغرق جوابها عادة.</span><span data-l="en" lang="en" dir="ltr">How many hosts are on record, how many answer, and how long an answer usually takes.</span></p></div>
+      <div class="sq-step" data-at="#events" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تغير</span><span data-l="en" lang="en" dir="ltr">What changed</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أجهزة ظهرت أول مرة وأخرى توقفت عن الإجابة، والأحدث في الأعلى.</span><span data-l="en" lang="en" dir="ltr">Hosts seen for the first time and hosts that stopped answering, the latest first.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="about/guide.js" data-key="laneye-notice" defer></script>
+<!-- /guide -->
 </body>
 </html>

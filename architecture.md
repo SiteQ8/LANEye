@@ -1,35 +1,27 @@
-# LANEye Architecture
+# How LANEye works
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                     Web Browser                         │
-│              (React GUI / WebSocket)                    │
-└──────────────────────┬──────────────────────────────────┘
-                       │ HTTP / WS
-┌──────────────────────▼──────────────────────────────────┐
-│                  FastAPI Backend                         │
-│  ┌───────────┐  ┌──────────┐  ┌───────────────────┐    │
-│  │  REST API  │  │WebSocket │  │ Background Scanner│    │
-│  └─────┬─────┘  └────┬─────┘  └────────┬──────────┘    │
-│        │              │                  │               │
-│  ┌─────▼──────────────▼──────────────────▼───────┐      │
-│  │              Core Scanner Engine              │      │
-│  │         (ARP + ICMP + Vendor Lookup)          │      │
-│  └─────────────────────┬─────────────────────────┘      │
-│                        │                                │
-│  ┌─────────┐  ┌───────▼────┐  ┌──────────────────┐     │
-│  │SQLite DB│  │Notification│  │    Exporters      │     │
-│  │         │  │  Manager   │  │ ELK/Prom/InfluxDB │     │
-│  └─────────┘  └────────────┘  └──────────────────┘     │
-└─────────────────────────────────────────────────────────┘
+One process does everything. FastAPI answers the API and holds the WebSocket clients, and a task beside it scans every `scanning.interval` seconds.
 
-Components:
-- Scanner:        ARP/ICMP network scanning (scapy)
-- Backend:        FastAPI REST API + WebSocket
-- Database:       Async SQLite with history tracking
-- Notifications:  Telegram, Slack, Discord, Email, Webhooks
-- Exporters:      Elasticsearch, Prometheus, InfluxDB
-- Frontend:       React + Tailwind CSS (or GitHub Pages demo)
-```
+## One scan, from start to end
 
-Author: **SiteQ8** (site@hotmail.com) · Website: [3li.info](https://3li.info)
+1. `scanner.py` sends an ARP request to every address of the subnet with scapy, and waits `scanning.timeout` seconds for the answers.
+2. Each answer gives an address and a MAC address. The maker is looked up from the first half of the MAC address and the name from reverse DNS.
+3. The addresses ending in .1 and .254 are pinged when they did not answer, since a gateway may ignore ARP from this host.
+4. `main.py` compares the result with the hosts already in the database. An address that was never seen is new, and a known one that did not answer is marked offline.
+5. `database.py` writes the hosts, and an event for each change of state.
+6. `notifications.py` sends a message about the new hosts and one about those that are gone, to each channel that is filled in.
+7. `exporters.py` updates the counts that Prometheus reads, and sends the hosts to Elasticsearch when that is on.
+8. Every WebSocket client gets the hosts and the totals.
+
+## What is kept
+
+| Table | Holds |
+|---|---|
+| `hosts` | One row for each address: MAC address, maker, name, state, first and last time seen |
+| `host_events` | When a host was discovered, went offline or came back |
+| `scan_history` | Made for the totals of each scan, not filled yet |
+
+## Not joined up yet
+
+- `InfluxDBExporter` in `exporters.py` is written and the server does not call it.
+- `frontend/` holds React components without a build. Once built into `frontend/dist`, the server offers that folder under `/static`.
