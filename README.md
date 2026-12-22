@@ -126,10 +126,10 @@ Scanning a network that is not yours may be an offence. Run LANEye only on netwo
 
 LANEye is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a new way to find hosts is added, what the book says about access to the network is checked against what it can and cannot see. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). Each way of finding hosts that joins the tool is tried for what it sees and what it misses, so the book can say how far an automatic count of devices is to be trusted. It adds:
 
 - A live count of hosts to hold against the written asset register, which shows what the register missed (chapter 5, Principles of Security Engineering and Risk)
-- How a device plugged into an office port without approval comes to light, and what this method cannot see (chapter 8, Network and Cloud Security, Residency and Sovereignty)
+- How a device plugged into an office port without approval comes to light, and when it stays hidden (chapter 8, Network and Cloud Security, Residency and Sovereignty)
 - A small source of telemetry: host counts and events sent on to Prometheus and Elasticsearch (chapter 19, Security Operations, Threat Intelligence and Incident Response)
 
 The [About page](https://siteq8.github.io/LANEye/about/) shows where each of these lands in the book.
@@ -148,10 +148,10 @@ The [About page](https://siteq8.github.io/LANEye/about/) shows where each of the
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-كلما أضيفت إلى الأداة طريقة جديدة لاكتشاف الأجهزة، روجع عليها ما كتب في فصل الشبكات عن التحكم في الوصول إلى الشبكة.
+كل طريقة كشف تضاف إلى الأداة تجرب ليعرف ما تراه من الأجهزة وما يفوتها، فيذكر الكتاب حدودها في كلامه عن التحكم في الوصول إلى الشبكة.
 
 - جرد حي لأجهزة الشبكة يقارن به سجل الأصول المكتوب، فيظهر ما فات السجل (الفصل 3، إدارة المخاطر)
-- كيف ينكشف جهاز وصل بمنفذ في المكتب دون علم فريق الشبكة، وما لا يراه هذا الكشف (الفصل 7، أمن الشبكات)
+- كيف ينكشف جهاز وصل بمنفذ في المكتب دون علم فريق الشبكة، ومتى لا ينكشف (الفصل 7، أمن الشبكات)
 - مصدر صغير للمراقبة: أعداد الأجهزة وأحداثها ترسل إلى Prometheus وElasticsearch (الفصل 14، مراقبة الأمن والعمليات الأمنية)
 
 في [صفحة عن الأداة](https://siteq8.github.io/LANEye/about/ar/) موضع كل إضافة من فصول الكتاب.
