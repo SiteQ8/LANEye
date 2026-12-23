@@ -309,18 +309,11 @@ HOME = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LANEye</title>
 <style>
-body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;background:#141d45;color:#f2f5ff;
+body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;background:#fff;color:#10161c;
 font:16px/1.6 system-ui,sans-serif}
-main{max-width:30em}h1{margin:20px 0 8px;font-size:32px;line-height:1.2}p{margin:0 0 12px;color:#b9c5ee}a{color:#7ee8fa}
+main{max-width:30em}h1{margin:20px 0 8px;font-size:32px;line-height:1.2}p{margin:0 0 12px;color:#47535f}a{color:#0b6170}
 </style></head><body><main>
-<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1f2f6b"/><g stroke-linecap="round" stroke-linejoin="round">
-<path d="M10 32c6-11 14-16 22-16s16 5 22 16c-6 11-14 16-22 16S16 43 10 32Z" fill="none" stroke="#ffffff" stroke-width="4"/>
-<rect x="25" y="25" width="14" height="14" rx="2.5" fill="#7ee8fa"/>
-<path d="M29 39V34H35V39Z" fill="#1f2f6b"/>
-<rect x="28" y="28" width="2" height="3.5" fill="#1f2f6b"/>
-<rect x="31" y="28" width="2" height="3.5" fill="#1f2f6b"/>
-<rect x="34" y="28" width="2" height="3.5" fill="#1f2f6b"/>
-</g></svg>
+<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="5" fill="#07333d"/><g stroke-width="3.2"><path d="M12 15H52M12 26H22M30 26H52M12 37H52" fill="none" stroke="#f3f6f8" stroke-width="3"/><path d="M35 48H52M35 42.500V53.500" fill="none" stroke="#63bccb" stroke-width="3.2"/></g></svg>
 <h1>LANEye is running</h1>
 <p>It scans in the background and answers through its API.</p>
 <p><a href="/docs">All the calls of the API</a></p>

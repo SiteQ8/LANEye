@@ -8,38 +8,39 @@
 <link rel="canonical" href="https://siteq8.github.io/LANEye/demo/">
 <link rel="icon" type="image/svg+xml" href="../about/mark.svg">
 <style>
-/* The demo wears the floor and the doormat of the page about LANEye */
-@font-face { font-family: 'Gasoek One'; font-weight: 400; font-display: swap; src: url('../fonts/gasoek-one-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Golos Text'; font-weight: 400; font-display: swap; src: url('../fonts/golos-text-latin-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Golos Text'; font-weight: 700; font-display: swap; src: url('../fonts/golos-text-latin-700-normal.woff2') format('woff2'); }
+/* White, hairlines and one petrol, as on the page about LANEye */
+@font-face { font-family: 'Sofia Sans Semi Condensed'; font-weight: 400; font-display: swap; src: url('../fonts/sofia-sans-semi-condensed-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Sofia Sans Semi Condensed'; font-weight: 600; font-display: swap; src: url('../fonts/sofia-sans-semi-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Sofia Sans Semi Condensed'; font-weight: 700; font-display: swap; src: url('../fonts/sofia-sans-semi-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Sometype Mono'; font-weight: 400; font-display: swap; src: url('../fonts/sometype-mono-latin-400-normal.woff2') format('woff2'); }
 :root {
   color-scheme: light;
-  --bg: #fbfcfa; --raised: #e9ece6; --well: #ffffff; --line: #d0d5cd; --edge: #7d847d; --text: #1d1f22; --dim: #4b5157;
-  --accent: #6e1f24; --on-accent: #ffffff; --off: #85500f; --new: #b3201b;
-  --head: 'Gasoek One', sans-serif; --face: 'Golos Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bg: #ffffff; --raised: #f2f5f7; --well: #ffffff; --line: #d7dde3; --edge: #7b8894; --text: #10161c; --dim: #47535f;
+  --accent: #0b6170; --on-accent: #ffffff; --off: #80580d; --new: #a8241b;
+  --face: 'Sofia Sans Semi Condensed', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --mono: 'Sometype Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; overflow-x: clip; }
-body { background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--face); -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font: 400 1.0625rem/1.55 var(--face); -webkit-text-size-adjust: 100%; }
 h1, h2, p, dl, dd, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
-h1, h2 { font: 400 1.25rem/1.3 var(--head); }
-h1 { font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem); line-height: 1.15; }
+h1, h2 { font: 700 1.1875rem/1.3 var(--face); }
+h1 { font-size: clamp(1.625rem, 1.4rem + 1vw, 2rem); line-height: 1.2; }
 img { display: block; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
 .skip { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 10px 16px; background: var(--accent); color: var(--on-accent); }
 .skip:focus { top: 12px; }
 .dim { color: var(--dim); }
 
-.top { background: var(--raised) url('../floor.svg') 50% 50% / 60px 60px; border-block: 10px solid var(--text); }
-.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 104px; padding-block: 10px; }
-.brand { display: grid; place-content: center; width: 208px; height: 84px; background: url('../mat.webp') center / 100% 100%; color: #1b1814; font: 400 42px/1 var(--head); text-decoration: none; }
-.links { display: flex; flex-wrap: wrap; gap: 8px; }
-.link { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; border: 0; background: var(--text); color: #fff; font-size: .9375rem; text-decoration: none; }
-.link:hover { background: var(--accent); }
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 64px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; font-size: 1.3125rem; text-decoration: none; color: inherit; }
+.links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: none; }
+.link:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .24em; }
 
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: end; padding-block: 28px 24px; }
 .intro p { margin-top: 6px; max-width: 46em; color: var(--dim); }
@@ -47,33 +48,32 @@ p { text-wrap: pretty; }
 .acts { display: flex; flex-wrap: wrap; gap: 12px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 20px; border: 1px solid var(--edge); background: none; line-height: 1.3; }
 .btn:hover { border-color: var(--accent); }
-.btn.first { min-width: 9.5rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
-.btn:active { transform: translateY(1px); }
+.btn.first { min-width: 9.5rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn[disabled] { cursor: default; opacity: .75; }
 .tabs { display: flex; gap: 28px; margin-top: 0; overflow-x: auto; border-bottom: 1px solid var(--line); }
 .tabs button { flex: none; min-height: 50px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dim); }
 .tabs button:hover { color: var(--text); }
-.tabs button[aria-selected='true'] { border-color: var(--accent); color: var(--text); font-weight: 700; }
+.tabs button[aria-selected='true'] { border-color: var(--accent); color: var(--text); font-weight: 600; }
 .tabs button:focus-visible { outline-offset: -3px; }
 .page { padding-block: 36px 64px; }
 .page[hidden] { display: none; }
 
-/* the subnet, one tile for each address, and a pair of shoes on each that answers */
+/* the subnet, a square for each address: filled when it answers, a frame when it has stopped, red when it is new */
 .over { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 40px 64px; }
-.map { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); margin-block: 16px 14px; background: url('../floor.svg') 0 0 / 6.25% 6.25%; outline: 1px solid var(--edge); }
-.map > * { aspect-ratio: 1; padding: 0; border: 0; background: none; }
-.map .online { background: url('pair.svg') center / 82% no-repeat; }
-.map .offline { background: url('gone.svg') center / 82% no-repeat; }
-.map .new { background: url('new.svg') center / 100% no-repeat; }
-.map button:hover { outline: 2px solid var(--text); outline-offset: -1px; }
-.key { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--dim); font-size: .9375rem; }
-.key i { display: inline-block; width: 24px; height: 25px; margin-right: 6px; background: url('pair.svg') center / contain no-repeat; vertical-align: -7px; }
-.key .offline { background-image: url('gone.svg'); }
-.key .new { background-image: url('new.svg'); }
+.map { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 1px; margin-block: 16px 14px; border: 1px solid var(--line); background: var(--line); }
+.map > * { aspect-ratio: 1; padding: 0; border: 0; border-radius: 0; background: var(--bg); }
+.map .online { background: var(--accent); }
+.map .offline { box-shadow: inset 0 0 0 2px var(--off); }
+.map .new { background: var(--new); }
+.map button:hover { outline: 2px solid var(--text); outline-offset: 0; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--dim); }
+.key i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; background: var(--accent); vertical-align: -2px; }
+.key .offline { background: none; box-shadow: inset 0 0 0 2px var(--off); }
+.key .new { background: var(--new); }
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .figures > div { padding: 14px 12px 16px 0; }
-.figures dt { color: var(--dim); font-size: .9375rem; }
-.figures dd { font-weight: 700; font-size: 1.875rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.figures dt { color: var(--dim); font-size: 1rem; }
+.figures dd { font-weight: 600; font-size: 1.75rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .part { margin-top: 36px; }
 .part h2 { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .part > p { padding-top: 12px; color: var(--dim); }
@@ -94,7 +94,7 @@ p { text-wrap: pretty; }
 .find input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); background: var(--well); color: var(--text); }
 ::placeholder { color: var(--dim); opacity: 1; }
 .sheet { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+table { width: 100%; border-collapse: collapse; font-size: 1rem; }
 th, td { padding: 12px 20px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--dim); font-weight: 400; white-space: nowrap; }
 td { font-variant-numeric: tabular-nums; }
@@ -106,7 +106,7 @@ code { font: .9375rem/1.6 var(--mono); }
 
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 4; max-width: min(420px, 100% - 48px); padding: 14px 20px; background: var(--text); color: #fff; visibility: hidden; }
 .toast.show { visibility: visible; }
-.foot { padding-block: 24px 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: .9375rem; }
+.foot { padding-block: 24px 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: 1rem; }
 
 @media (max-width: 960px) {
   .intro, .over, .two { grid-template-columns: minmax(0, 1fr); }
@@ -150,7 +150,7 @@ code { font: .9375rem/1.6 var(--mono); }
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="../">LANEye</a>
+    <a class="brand" href="../"><img src="../about/mark.svg" width="36" height="36" alt="">LANEye</a>
     <nav class="links" aria-label="Site">
       <a class="link" href="../">How it works</a>
       <button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
@@ -436,7 +436,7 @@ draw();
     <div aria-live="polite">
       <div class="sq-step" data-at="#scan" hidden><h2><span data-l="ar" lang="ar" dir="rtl">جرب فحصا</span><span data-l="en" lang="en" dir="ltr">Try a scan</span></h2><p><span data-l="ar" lang="ar" dir="rtl">في هذا العرض يضيف كل فحص جهازا وهميا، فترى في الأقسام التالية كيف يظهر الجديد.</span><span data-l="en" lang="en" dir="ltr">In this demo each scan adds a made-up host, and the parts below show it appear.</span></p></div>
       <div class="sq-step" data-at="#tabs" hidden><h2><span data-l="ar" lang="ar" dir="rtl">أربعة عروض</span><span data-l="en" lang="en" dir="ltr">Four views</span></h2><p><span data-l="ar" lang="ar" dir="rtl">نظرة عامة، ثم قائمة الأجهزة، ثم التنبيهات، ثم الإعدادات.</span><span data-l="en" lang="en" dir="ltr">The overview, the list of hosts, the alerts and the settings.</span></p></div>
-      <div class="sq-step" data-at="#subnet" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الشبكة عنوانا عنوانا</span><span data-l="en" lang="en" dir="ltr">The subnet, address by address</span></h2><p><span data-l="ar" lang="ar" dir="rtl">لكل عنوان بلاطة، فاضغط أي بلاطة عليها حذاء لتعرف الجهاز الذي خلفها.</span><span data-l="en" lang="en" dir="ltr">Every address has its tile. Press one with shoes on it to see the host behind it.</span></p></div>
+      <div class="sq-step" data-at="#subnet" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الشبكة عنوانا عنوانا</span><span data-l="en" lang="en" dir="ltr">The subnet, address by address</span></h2><p><span data-l="ar" lang="ar" dir="rtl">لكل عنوان مربع، فاضغط أي مربع ملون لتعرف الجهاز الذي خلفه.</span><span data-l="en" lang="en" dir="ltr">Every address has its square. Press a filled one to see the host behind it.</span></p></div>
       <div class="sq-step" data-at="#figures" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الأعداد الآن</span><span data-l="en" lang="en" dir="ltr">The count now</span></h2><p><span data-l="ar" lang="ar" dir="rtl">كم جهازا سجل، وكم منها يجيب، وكم يستغرق جوابها عادة.</span><span data-l="en" lang="en" dir="ltr">How many hosts are on record, how many answer, and how long an answer usually takes.</span></p></div>
       <div class="sq-step" data-at="#events" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تغير</span><span data-l="en" lang="en" dir="ltr">What changed</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أجهزة ظهرت أول مرة وأخرى توقفت عن الإجابة، والأحدث في الأعلى.</span><span data-l="en" lang="en" dir="ltr">Hosts seen for the first time and hosts that stopped answering, the latest first.</span></p></div>
     </div>

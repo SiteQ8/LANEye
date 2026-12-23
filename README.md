@@ -16,7 +16,7 @@ It is a Python server that answers through an API. [A demo](https://siteq8.githu
 
 - **Finds hosts.** It sends an ARP request to every address of the subnet, then pings the addresses ending in .1 and .254 if they did not answer.
 - **Names them.** The maker comes from the first half of the MAC address, looked up in a short built-in list, and the name from reverse DNS. A maker that is not on the list is shown as Unknown.
-- **Remembers them.** A SQLite file keeps each host with the first and last time it was seen, and an event each time its state changes. A device is new when its address or its MAC address was never seen, so a stranger on the address of the printer is reported too.
+- **Remembers them.** A SQLite file keeps each host with the first and last time it was seen, and an event each time its state changes. A device is new when its address or its MAC address was never seen, so another device on the address of the printer is reported too.
 - **Sends messages** to Telegram, Slack, Discord, email or a webhook of your own.
 - **Passes results on.** Prometheus can read the counts from `/metrics`, and every scan can also be sent to Elasticsearch.
 

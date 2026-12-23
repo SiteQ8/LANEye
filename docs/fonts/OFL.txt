@@ -1,8 +1,6 @@
-Gasoek One: Copyright 2022 The Gasoek Project Authors (https://github.com/JAMO-TYPEFACE/Gasoek)
-Alyamama: Copyright 2025 The Alyamama Project Authors (https://github.com/Mestaratype/AlYamama)
-Golos Text: Copyright 2019 The Golos Text Project Authors (https://github.com/googlefonts/golos-text)
-Vazirmatn: Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn)
-JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Noto Sans Arabic: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+Sofia Sans Semi Condensed: Copyright 2019 The Sofia Sans Project Authors (https://github.com/lettersoup/Sofia-Sans)
+Sometype Mono: Copyright 2018 The Sometype Mono Project Authors (https://github.com/googlefonts/sometype-mono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
