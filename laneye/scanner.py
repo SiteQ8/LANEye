@@ -18,6 +18,8 @@ from typing import List, Dict, Optional
 from scapy.all import ARP, Ether, srp, IP, ICMP, sr1, conf
 
 logger = logging.getLogger("laneye.scanner")
+# scapy warns every time a pinged address turns out to be empty, which is every minute and no news
+logging.getLogger("scapy.runtime").setLevel(logging.ERROR)
 
 # The first half of a MAC address names the maker. A short list; the rest are Unknown.
 OUI_DATABASE: Dict[str, str] = {
