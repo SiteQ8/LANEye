@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 LABEL maintainer="SiteQ8 <site@hotmail.com>"
 LABEL description="LANEye watches one subnet and reports who joins it"
-LABEL version="1.2.0"
+LABEL version="1.2.1"
 
 WORKDIR /app
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1, 23 December 2026
+
+- Another device on a known address is reported as new. Before, LANEye compared addresses alone, so a stranger that took the address of the printer went unnoticed
+- A scan started by hand sends a message about the new devices it finds. Before, it wrote them down in silence, and the scan in the background then took them for known
+- The hosts of another subnet, scanned by hand, are no longer reported as gone a minute later
+
 ## 1.2.0, 22 December 2026
 
 **Start it with `python3 -m laneye`, or with `laneye` after `pip install .`.** `uvicorn main:app` no longer works, because the files in the root were a second copy of the package and are gone.

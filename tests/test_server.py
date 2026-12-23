@@ -9,8 +9,8 @@ from laneye.database import Database
 from laneye.exporters import PrometheusExporter
 
 
-def host(ip):
-    return {"ip": ip, "mac": "52:54:00:00:00:01", "vendor": "QEMU/KVM", "hostname": None, "status": "online"}
+def host(ip, mac="52:54:00:00:00:01", vendor="QEMU/KVM"):
+    return {"ip": ip, "mac": mac, "vendor": vendor, "hostname": None, "status": "online"}
 
 
 @pytest.fixture
@@ -29,6 +29,7 @@ def lan(tmp_path, monkeypatch):
     lan.sent = []
     monkeypatch.setattr(main, "db", Database(str(tmp_path / "test.db")))
     monkeypatch.setattr(main, "prom_exporter", PrometheusExporter())
+    monkeypatch.setattr(main.scanner, "subnet", "192.0.2.0/24")
     monkeypatch.setattr(main.scanner, "scan_network", scan_network)
     monkeypatch.setattr(main.notifier, "broadcast", broadcast)
     return lan
@@ -52,6 +53,61 @@ async def test_a_host_that_leaves_is_reported_once(lan):
     lan.answering = [host("192.0.2.1")]
     await main.scan_once()
     assert len(lan.sent) == 3  # it came back and left again
+
+
+@pytest.mark.asyncio
+async def test_another_device_on_a_known_address_is_new(lan):
+    await main.db.initialize()
+    printer, laptop = host("192.0.2.12", "3C:D9:2B:00:00:12", "HP"), host("192.0.2.35", "A4:83:E7:00:00:35", "Apple")
+    lan.answering = [printer, laptop]
+    await main.scan_once()
+    lan.sent.clear()
+
+    stranger = host("192.0.2.12", "B8:27:EB:00:00:77", "Raspberry Pi")
+    lan.answering = [stranger, laptop]
+    for _ in range(3):
+        await main.scan_once()
+    assert lan.sent == ["New on the network: 1\n192.0.2.12, maker Raspberry Pi\n"]
+
+    # the printer comes back to its own address, and then both answer on it: neither is new any more
+    lan.sent.clear()
+    for lan.answering in ([printer, laptop], [printer, stranger, laptop], [printer, stranger, laptop]):
+        await main.scan_once()
+    assert lan.sent == []
+    assert [e["event_type"] for e in await main.db.get_host_events("192.0.2.12")].count("mac_changed") == 1
+
+
+@pytest.mark.asyncio
+async def test_a_gateway_that_answers_a_ping_first_is_not_new_twice(lan):
+    await main.db.initialize()
+    lan.answering = [host("192.0.2.1", "N/A", "Unknown")]
+    await main.scan_once()
+    lan.answering = [host("192.0.2.1", "00:1B:54:00:00:01", "Cisco")]
+    await main.scan_once()
+    lan.answering = [host("192.0.2.1", "N/A", "Unknown")]
+    await main.scan_once()
+    assert lan.sent == ["New on the network: 1\n192.0.2.1, maker Unknown\n"]
+
+
+@pytest.mark.asyncio
+async def test_a_scan_by_hand_tells_what_it_finds(lan):
+    await main.db.initialize()
+    lan.answering = [host("192.0.2.1")]
+    await main.scan_once()
+    lan.sent.clear()
+
+    lan.answering = [host("192.0.2.1"), host("192.0.2.77", "B8:27:EB:00:00:77", "Raspberry Pi")]
+    await main.trigger_scan()
+    await main.scan_once()
+    assert lan.sent == ["New on the network: 1\n192.0.2.77, maker Raspberry Pi\n"]
+
+    # the hosts of another subnet are not gone because the scan in the background does not look there
+    lan.sent.clear()
+    lan.answering = [host("198.51.100.7", "3C:D9:2B:00:00:07", "HP")]
+    await main.trigger_scan(main.ScanRequest(subnet="198.51.100.0/24"))
+    lan.answering = [host("192.0.2.1"), host("192.0.2.77", "B8:27:EB:00:00:77", "Raspberry Pi")]
+    await main.scan_once()
+    assert lan.sent == ["New on the network: 1\n198.51.100.7, maker HP\n"]
 
 
 async def ask(path, client="192.0.2.50", **headers):

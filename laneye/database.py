@@ -9,7 +9,7 @@ License: MIT
 
 import logging
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Set
 
 import aiosqlite
 
@@ -77,7 +77,7 @@ class Database:
         """Insert or update a host record."""
         async with aiosqlite.connect(self.db_path) as db:
             existing = await db.execute(
-                "SELECT ip, status FROM hosts WHERE ip = ?", (host["ip"],)
+                "SELECT ip, status, mac FROM hosts WHERE ip = ?", (host["ip"],)
             )
             row = await existing.fetchone()
 
@@ -119,6 +119,12 @@ class Database:
                         "INSERT INTO host_events (ip, event_type, details) VALUES (?, ?, ?)",
                         (host["ip"], f"status_{new_status}", f"Changed from {old_status}"),
                     )
+                if host["mac"] not in ("N/A", row[2]):  # written once, even when two devices share an address
+                    await db.execute(
+                        """INSERT INTO host_events (ip, event_type, details) SELECT ?, 'mac_changed', ?
+                           WHERE NOT EXISTS (SELECT 1 FROM host_events WHERE ip = ? AND details LIKE ?)""",
+                        (host["ip"], f"MAC={host['mac']} Was={row[2]}", host["ip"], f"MAC={host['mac']}%"),
+                    )
 
             await db.commit()
 
@@ -139,6 +145,15 @@ class Database:
             cursor = await db.execute("SELECT * FROM hosts ORDER BY ip")
             rows = await cursor.fetchall()
             return [dict(r) for r in rows]
+
+    async def known_macs(self) -> Set[str]:
+        """Every MAC address seen so far, also of devices whose address went to another one."""
+        async with aiosqlite.connect(self.db_path) as db:
+            cursor = await db.execute(
+                """SELECT mac FROM hosts
+                   UNION SELECT substr(details, 5, 17) FROM host_events WHERE details LIKE 'MAC=%'"""
+            )
+            return {row[0] for row in await cursor.fetchall()}
 
     async def get_host(self, ip: str) -> Optional[Dict]:
         async with aiosqlite.connect(self.db_path) as db:

@@ -106,26 +106,52 @@ scan_task: Optional[asyncio.Task] = None
 # Background scanner
 # ---------------------------------------------------------------------------
 
-async def scan_once():
-    hosts = await scanner.scan_network()
-    previous = await db.get_all_hosts()
-    prev_ips = {h["ip"] for h in previous}
-    seen_ips = {h["ip"] for h in hosts}
+def watched(ip: str) -> bool:
+    """Whether the scan in the background covers this address. A scan by hand may look at another subnet."""
+    try:
+        return ipaddress.ip_address(ip) in ipaddress.ip_network(scanner.subnet, strict=False)
+    except ValueError:  # a range that scapy reads and ipaddress does not
+        return True
 
-    new_hosts = [h for h in hosts if h["ip"] not in prev_ips]
-    away_hosts = [h for h in previous if h["ip"] not in seen_ips]
-    gone_hosts = [h for h in away_hosts if h["status"] != "offline"]  # told once, when it goes
+
+async def remember(hosts: List[dict]) -> List[dict]:
+    """
+    Writes down what a scan found and sends one message about the devices that were never seen.
+    A device is known by its MAC address too: another machine may take an address that is known.
+    """
+    known = {h["ip"]: h["mac"] for h in await db.get_all_hosts()}
+    known_macs = await db.known_macs()
+
+    def is_new(h: dict) -> bool:
+        if h["ip"] not in known:
+            return True
+        # a gateway found by ping alone has no MAC address to compare
+        return "N/A" not in (h["mac"], known[h["ip"]]) and h["mac"] not in known_macs
+
+    new_hosts = [h for h in hosts if is_new(h)]
 
     for host in hosts:
         await db.upsert_host(host)
-    for host in gone_hosts:
-        await db.update_host_status(host["ip"], "offline")
 
     if new_hosts:
         msg = f"New on the network: {len(new_hosts)}\n"
         for h in new_hosts:
             msg += f"{h['ip']}, maker {h['vendor']} {h.get('hostname') or ''}".rstrip() + "\n"
         await notifier.broadcast(msg)
+    return new_hosts
+
+
+async def scan_once():
+    hosts = await scanner.scan_network()
+    previous = await db.get_all_hosts()
+    seen_ips = {h["ip"] for h in hosts}
+
+    away_hosts = [h for h in previous if h["ip"] not in seen_ips and watched(h["ip"])]
+    gone_hosts = [h for h in away_hosts if h["status"] != "offline"]  # told once, when it goes
+
+    new_hosts = await remember(hosts)
+    for host in gone_hosts:
+        await db.update_host_status(host["ip"], "offline")
 
     if gone_hosts:
         msg = f"No longer answering: {len(gone_hosts)}\n"
@@ -331,8 +357,7 @@ async def trigger_scan(req: ScanRequest = ScanRequest()):
     if scanner.scanning:
         raise HTTPException(status_code=409, detail="Scan already in progress")
     hosts = await scanner.scan_network(req.subnet)
-    for host in hosts:
-        await db.upsert_host(host)
+    await remember(hosts)
     return {"status": "complete", "hosts_found": len(hosts), "hosts": hosts}
 
 @app.get("/api/stats", response_model=StatsResponse)
