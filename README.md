@@ -1,25 +1,22 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
-    <img src="docs/about/logo.svg" height="84" alt="LANEye">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="docs/about/mark.svg" width="36" height="36" alt="" align="center"> LANEye
 
-# LANEye
+<!-- film -->
+![Ten seconds of LANEye: the first look counts twelve devices in an invented office, then a message at night tells of a new one, and its maker and first appearance are looked up](docs/flow.gif)
+
+A message when a new device joins your network.
+
+**[How it works](https://siteq8.github.io/LANEye/)** | [بالعربية](#بالعربية)
+<!-- /film -->
 
 LANEye watches one subnet. Every minute it asks each address whether a host is there, keeps what it finds in a local database, and sends a message when a new host appears or a known one stops answering.
 
-It is a Python server that answers through an API. [The demo page](https://siteq8.github.io/LANEye/) shows how the results read, with made-up hosts: it scans nothing.
-
-<a href="https://siteq8.github.io/LANEye/"><img src="docs/about/shot-en.webp" width="820" alt="The demo: a square for each address of the subnet, lit where a host answers, beside the count of hosts and what changed lately"></a>
+It is a Python server that answers through an API. [A demo](https://siteq8.github.io/LANEye/demo/) shows how the results read, with made-up hosts: it scans nothing.
 
 ## What it does
 
 - **Finds hosts.** It sends an ARP request to every address of the subnet, then pings the addresses ending in .1 and .254 if they did not answer.
 - **Names them.** The maker comes from the first half of the MAC address, looked up in a short built-in list, and the name from reverse DNS. A maker that is not on the list is shown as Unknown.
-- **Remembers them.** A SQLite file keeps each host with the first and last time it was seen, and an event each time its state changes.
+- **Remembers them.** A SQLite file keeps each host with the first and last time it was seen, and an event each time its state changes. A device is new when its address or its MAC address was never seen, so a stranger on the address of the printer is reported too.
 - **Sends messages** to Telegram, Slack, Discord, email or a webhook of your own.
 - **Passes results on.** Prometheus can read the counts from `/metrics`, and every scan can also be sent to Elasticsearch.
 
@@ -101,6 +98,7 @@ On `/docs` the button Authorize takes the token. A web page on another address m
 
 - There is one token and no accounts. Whoever has it can start a scan or delete a host, and it travels in the clear, so put a proxy with TLS in front on a network you do not trust.
 - It covers the subnet it is plugged into. ARP does not cross a router, and a host that is asleep or silent is reported as gone.
+- A device that copies the MAC address of a known one passes for it.
 - It has no web interface of its own yet. `frontend/` holds the start of one in React, and the page in `docs/` is a demo.
 - The hosts in the demo are samples that only show how the tool works.
 
@@ -120,41 +118,31 @@ Scanning a network that is not yours may be an offence. Run LANEye only on netwo
 [architecture.md](architecture.md) follows one scan from the first request to the last message.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-LANEye is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+My textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), holds a list like this one against the written asset register in chapter 5, to show what the register missed. Chapter 8 tells of the device plugged into an office port without approval, and of the cases in which it stays hidden.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). Each way of finding hosts that joins the tool is tried for what it sees and what it misses, so the book can say how far an automatic count of devices is to be trusted. It adds:
-
-- A live count of hosts to hold against the written asset register, which shows what the register missed (chapter 5, Principles of Security Engineering and Risk)
-- How a device plugged into an office port without approval comes to light, and when it stays hidden (chapter 8, Network and Cloud Security, Residency and Sovereignty)
-- A small source of telemetry: host counts and events sent on to Prometheus and Elasticsearch (chapter 19, Security Operations, Threat Intelligence and Incident Response)
-
-The [About page](https://siteq8.github.io/LANEye/about/) shows where each of these lands in the book.
+LANEye is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+رسالة تصلك حين يدخل شبكتك جهاز جديد.
 
-تراقب LANEye شبكة فرعية واحدة، فتسجل الأجهزة التي تجيب فيها وتحفظ ما رأته في قاعدة بيانات محلية، وترسل تنبيها حين يظهر جهاز جديد أو يغيب جهاز معروف.
+**[شرحها](https://siteq8.github.io/LANEye/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) يقارن الفصل الثالث قائمة كهذه بسجل الأصول المكتوب ليظهر ما فات السجل، ويحكي الفصل السابع عن جهاز وصل بمنفذ في المكتب دون علم أحد، ومتى يبقى مختفيا.
 
-كل طريقة كشف تضاف إلى الأداة تجرب ليعرف ما تراه من الأجهزة وما يفوتها، فيذكر الكتاب حدودها في كلامه عن التحكم في الوصول إلى الشبكة.
-
-- جرد حي لأجهزة الشبكة يقارن به سجل الأصول المكتوب، فيظهر ما فات السجل (الفصل 3، إدارة المخاطر)
-- كيف ينكشف جهاز وصل بمنفذ في المكتب دون علم فريق الشبكة، ومتى لا ينكشف (الفصل 7، أمن الشبكات)
-- مصدر صغير للمراقبة: أعداد الأجهزة وأحداثها ترسل إلى Prometheus وElasticsearch (الفصل 14، مراقبة الأمن والعمليات الأمنية)
-
-في [صفحة عن الأداة](https://siteq8.github.io/LANEye/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;LANEye من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

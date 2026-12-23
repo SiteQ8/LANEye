@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANEye | A demo of the results, with made-up hosts</title>
+<meta name="description" content="LANEye looks over one subnet every minute, keeps a list of the hosts it has seen and sends a message when a new one appears. This page is a demo with made-up hosts.">
+<link rel="canonical" href="https://siteq8.github.io/LANEye/demo/">
+<link rel="icon" type="image/svg+xml" href="../about/mark.svg">
+<style>
+/* The demo wears the floor and the doormat of the page about LANEye */
+@font-face { font-family: 'Gasoek One'; font-weight: 400; font-display: swap; src: url('../fonts/gasoek-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Golos Text'; font-weight: 400; font-display: swap; src: url('../fonts/golos-text-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Golos Text'; font-weight: 700; font-display: swap; src: url('../fonts/golos-text-latin-700-normal.woff2') format('woff2'); }
+:root {
+  color-scheme: light;
+  --bg: #fbfcfa; --raised: #e9ece6; --well: #ffffff; --line: #d0d5cd; --edge: #7d847d; --text: #1d1f22; --dim: #4b5157;
+  --accent: #6e1f24; --on-accent: #ffffff; --off: #85500f; --new: #b3201b;
+  --head: 'Gasoek One', sans-serif; --face: 'Golos Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+body { background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--face); -webkit-text-size-adjust: 100%; }
+h1, h2, p, dl, dd, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2 { font: 400 1.25rem/1.3 var(--head); }
+h1 { font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem); line-height: 1.15; }
+img { display: block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 5; padding: 10px 16px; background: var(--accent); color: var(--on-accent); }
+.skip:focus { top: 12px; }
+.dim { color: var(--dim); }
+
+.top { background: var(--raised) url('../floor.svg') 50% 50% / 60px 60px; border-block: 10px solid var(--text); }
+.top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 104px; padding-block: 10px; }
+.brand { display: grid; place-content: center; width: 208px; height: 84px; background: url('../mat.webp') center / 100% 100%; color: #1b1814; font: 400 42px/1 var(--head); text-decoration: none; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px; border: 0; background: var(--text); color: #fff; font-size: .9375rem; text-decoration: none; }
+.link:hover { background: var(--accent); }
+
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 48px; align-items: end; padding-block: 28px 24px; }
+.intro p { margin-top: 6px; max-width: 46em; color: var(--dim); }
+p { text-wrap: pretty; }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 20px; border: 1px solid var(--edge); background: none; line-height: 1.3; }
+.btn:hover { border-color: var(--accent); }
+.btn.first { min-width: 9.5rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { cursor: default; opacity: .75; }
+.tabs { display: flex; gap: 28px; margin-top: 0; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tabs button { flex: none; min-height: 50px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dim); }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected='true'] { border-color: var(--accent); color: var(--text); font-weight: 700; }
+.tabs button:focus-visible { outline-offset: -3px; }
+.page { padding-block: 36px 64px; }
+.page[hidden] { display: none; }
+
+/* the subnet, one tile for each address, and a pair of shoes on each that answers */
+.over { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 40px 64px; }
+.map { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); margin-block: 16px 14px; background: url('../floor.svg') 0 0 / 6.25% 6.25%; outline: 1px solid var(--edge); }
+.map > * { aspect-ratio: 1; padding: 0; border: 0; background: none; }
+.map .online { background: url('pair.svg') center / 82% no-repeat; }
+.map .offline { background: url('gone.svg') center / 82% no-repeat; }
+.map .new { background: url('new.svg') center / 100% no-repeat; }
+.map button:hover { outline: 2px solid var(--text); outline-offset: -1px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 24px; color: var(--dim); font-size: .9375rem; }
+.key i { display: inline-block; width: 24px; height: 25px; margin-right: 6px; background: url('pair.svg') center / contain no-repeat; vertical-align: -7px; }
+.key .offline { background-image: url('gone.svg'); }
+.key .new { background-image: url('new.svg'); }
+.figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.figures > div { padding: 14px 12px 16px 0; }
+.figures dt { color: var(--dim); font-size: .9375rem; }
+.figures dd { font-weight: 700; font-size: 1.875rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.part { margin-top: 36px; }
+.part h2 { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.part > p { padding-top: 12px; color: var(--dim); }
+.list li { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 4px 12px; padding-block: 11px; border-bottom: 1px solid var(--line); }
+.list time, .num { color: var(--dim); font-variant-numeric: tabular-nums; }
+.list b { font-weight: 700; }
+.list pre { margin: 0; font: .9375rem/1.6 var(--mono); white-space: pre-wrap; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 64px; }
+.bars li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 2rem; gap: 16px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); }
+.bars .track { height: 10px; background: var(--raised); }
+.bars .track span { display: block; height: 100%; background: var(--accent); }
+.bars b { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.day { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 4px; align-items: end; height: 180px; margin-top: 20px; border-bottom: 1px solid var(--edge); }
+.day span { background: var(--accent); }
+.hours { display: flex; justify-content: space-between; padding-top: 8px; color: var(--dim); font-size: .875rem; font-variant-numeric: tabular-nums; }
+
+.find { display: grid; gap: 6px; max-width: 420px; margin-bottom: 20px; color: var(--dim); }
+.find input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--edge); background: var(--well); color: var(--text); }
+::placeholder { color: var(--dim); opacity: 1; }
+.sheet { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+th, td { padding: 12px 20px 12px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--dim); font-weight: 400; white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+td.whole { white-space: nowrap; }
+.is-online { color: var(--text); }
+.is-offline { color: var(--off); }
+.is-new { color: var(--new); }
+code { font: .9375rem/1.6 var(--mono); }
+
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 4; max-width: min(420px, 100% - 48px); padding: 14px 20px; background: var(--text); color: #fff; visibility: hidden; }
+.toast.show { visibility: visible; }
+.foot { padding-block: 24px 40px; border-top: 1px solid var(--line); color: var(--dim); font-size: .9375rem; }
+
+@media (max-width: 960px) {
+  .intro, .over, .two { grid-template-columns: minmax(0, 1fr); }
+  .intro { align-items: start; padding-top: 36px; }
+  .over { gap: 36px; }
+}
+@media (max-width: 900px) {
+  /* a table with many columns becomes a list */
+  .rows, .rows tbody { display: block; }
+  .rows thead { display: none; }
+  .rows tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .rows td { padding: 0; border: 0; color: var(--dim); }
+  .rows .ip, .rows td:first-child:not(.state) { color: var(--text); }
+  .rows .ip { grid-area: 1 / 1; font-weight: 700; }
+  .rows .state { grid-area: 1 / 2; text-align: right; }
+  .rows .state.is-online { color: var(--text); }
+  .rows .state.is-offline { color: var(--off); }
+  .rows .state.is-new { color: var(--new); }
+  .rows .name { grid-area: 2 / 1; color: var(--text); overflow-wrap: anywhere; }
+  .rows .seen { grid-area: 2 / 2; text-align: right; }
+  .rows .maker { grid-area: 3 / 1; }
+  .rows .ms { grid-area: 3 / 2; text-align: right; }
+  .rows .mac { grid-area: 4 / 1; }
+  .rows.set tr, .rows .none, .rows.set td { display: block; }
+  .rows.set td:nth-child(2)::before { content: 'Default: '; }
+}
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .figures > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .acts .btn { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: no-preference) { .btn, .link, .tabs button { transition: background-color .15s, border-color .15s, color .15s; } }
+</style>
+<meta property="og:image" content="https://siteq8.github.io/LANEye/share-en.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../about/guide.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../">LANEye</a>
+    <nav class="links" aria-label="Site">
+      <a class="link" href="../">How it works</a>
+      <button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button>
+      <a class="link" href="https://github.com/SiteQ8/LANEye">Code on GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <section class="intro">
+    <div>
+      <h1>Who is on the network</h1>
+      <p>A demo of what LANEye finds. The hosts are made up, and nothing is scanned from this page.</p>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn first" id="scan">Scan again</button>
+      <button type="button" class="btn" id="save">Save as CSV</button>
+    </div>
+  </section>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Overview</button>
+    <button type="button" role="tab" id="tab-hosts" aria-controls="hosts" aria-selected="false">Hosts</button>
+    <button type="button" role="tab" id="tab-alerts" aria-controls="alerts" aria-selected="false">Alerts</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="settings" aria-selected="false">Settings</button>
+  </div>
+
+  <section class="page" id="overview" role="tabpanel" aria-labelledby="tab-overview">
+    <div class="over">
+      <div id="subnet">
+        <h2>192.168.1.0/24, address by address</h2>
+        <div class="map" id="map"></div>
+        <p class="key"><span><i></i>Online</span><span><i class="offline"></i>Offline</span><span><i class="new"></i>New in the last scan</span></p>
+      </div>
+      <div>
+        <dl class="figures" id="figures"></dl>
+        <section class="part" id="events">
+          <h2>What changed</h2>
+          <ul class="list" id="event-list"></ul>
+        </section>
+      </div>
+    </div>
+    <div class="two">
+      <section class="part" id="vendors">
+        <h2>Who made them</h2>
+        <ul class="bars" id="vendor-list"></ul>
+        <p><span id="vendor-once"></span> The maker comes from the first half of the MAC address. One the tool does not know is shown as Unknown, and those are the first to look into.</p>
+      </section>
+      <section class="part" id="day">
+        <h2>Hosts online in the last 24 hours</h2>
+        <div class="day" id="hours" role="img"></div>
+        <p class="hours"><span>23 hours ago</span><span>12 hours ago</span><span>now</span></p>
+      </section>
+    </div>
+  </section>
+
+  <section class="page" id="hosts" role="tabpanel" aria-labelledby="tab-hosts" hidden>
+    <label class="find" for="find">Find a host
+      <input id="find" type="search" placeholder="Address, name, maker or MAC">
+    </label>
+    <div class="sheet"><table class="rows">
+      <thead><tr><th>State</th><th>Address</th><th>Name</th><th>Maker</th><th>MAC address</th><th>Answered in</th><th>Last seen</th></tr></thead>
+      <tbody id="host-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section class="page" id="alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden>
+    <section>
+      <h2>Where messages can go</h2>
+      <div class="sheet"><table>
+        <thead><tr><th>Channel</th><th>What it needs in config.yaml</th></tr></thead>
+        <tbody>
+          <tr><td>Telegram</td><td><code>bot_token</code> and <code>chat_id</code></td></tr>
+          <tr><td>Slack</td><td><code>webhook_url</code></td></tr>
+          <tr><td>Discord</td><td><code>webhook_url</code></td></tr>
+          <tr><td>Email</td><td>The SMTP server, the account and the two addresses</td></tr>
+          <tr><td>Webhook</td><td><code>url</code>, which receives the message as JSON</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="part">
+      <h2>What the messages say</h2>
+      <ul class="list" id="message-list"></ul>
+    </section>
+  </section>
+
+  <section class="page" id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <h2>The settings are in config.yaml</h2>
+    <div class="sheet"><table class="rows set">
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>scanning.interface</code></td><td>eth0</td><td>The network card the requests leave from</td></tr>
+        <tr><td><code>scanning.subnet</code></td><td>192.168.1.0/24</td><td>The addresses it looks over</td></tr>
+        <tr><td><code>scanning.interval</code></td><td>60</td><td>Seconds between one scan and the next</td></tr>
+        <tr><td><code>scanning.timeout</code></td><td>3</td><td>Seconds to wait for an answer</td></tr>
+        <tr><td><code>database.path</code></td><td>/data/laneye.db</td><td>The file that keeps the hosts and what happened to them</td></tr>
+        <tr><td><code>server.host</code></td><td>127.0.0.1</td><td>The address it answers on. 0.0.0.0 opens it to the network and needs a token</td></tr>
+        <tr><td><code>server.token</code></td><td>empty</td><td>Once it is set, every call has to carry it</td></tr>
+        <tr><td><code>notifications.channels</code></td><td>telegram, slack, webhook</td><td>Which channels are used once they are filled in</td></tr>
+        <tr><td><code>elk.enabled</code></td><td>false</td><td>Whether each scan is also sent to Elasticsearch</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap">Run LANEye only on networks you own or have written permission to test.</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// The sample network of the demo. off: how many minutes ago a host stopped answering
+const hosts = [
+  { ip: 1, mac: '30:B5:C2:1A:2B:3C', vendor: 'TP-Link', name: 'gateway.local', ms: 0.8 },
+  { ip: 5, mac: 'D8:9E:F3:44:55:66', vendor: 'Apple', name: 'macbook-pro.local', ms: 1.2 },
+  { ip: 10, mac: 'A4:83:E7:AA:BB:CC', vendor: 'Apple', name: 'iphone-01.local', ms: 2.1 },
+  { ip: 12, mac: 'B8:27:EB:11:22:33', vendor: 'Raspberry Pi', name: 'dns-filter.local', ms: 0.9 },
+  { ip: 15, mac: '00:E0:4C:55:66:77', vendor: 'Realtek', name: 'desktop-pc.local', ms: 1.5 },
+  { ip: 20, mac: '94:18:82:DE:AD:01', vendor: 'Synology', name: 'nas.local', ms: 1.1 },
+  { ip: 25, mac: '18:D6:C7:12:34:56', vendor: 'Ubiquiti', name: 'unifi-ap.local', ms: 0.7 },
+  { ip: 30, mac: '50:C7:BF:78:90:AB', vendor: 'TP-Link', name: 'switch-01.local', ms: 0.6 },
+  { ip: 35, mac: 'D8:9E:F3:CD:EF:01', vendor: 'Apple', name: 'ipad-air.local', ms: 3.2 },
+  { ip: 40, mac: 'F0:18:98:23:45:67', vendor: 'Apple', name: 'apple-tv.local', ms: 1.8 },
+  { ip: 45, mac: 'D8:9E:F3:89:AB:CD', vendor: 'Apple', name: 'macbook-air.local', ms: 2.4 },
+  { ip: 50, mac: '04:95:E6:34:56:78', vendor: 'Google', name: 'nest-hub.local', ms: 2.8 },
+  { ip: 55, mac: '00:50:F2:AA:11:22', vendor: 'Unknown', name: 'games-console.local', ms: 1.9 },
+  { ip: 60, mac: '30:B5:C2:99:88:77', vendor: 'TP-Link', name: 'smart-plug-01.local', ms: 4.1 },
+  { ip: 65, mac: 'E0:24:7F:44:33:22', vendor: 'Huawei', name: '', ms: 2.0 },
+  { ip: 67, mac: 'C8:3A:35:55:66:77', vendor: 'Unknown', name: 'living-room-tv.local', ms: 3.5 },
+  { ip: 70, mac: 'D8:9E:F3:11:00:FF', vendor: 'Apple', name: 'homepod.local', ms: 1.6 },
+  { ip: 75, mac: '50:C7:BF:AB:CD:EF', vendor: 'TP-Link', name: 'camera-01.local', ms: 5.2 },
+  { ip: 80, mac: 'AC:DE:48:12:34:56', vendor: 'Apple', name: 'watch-01.local', ms: 4.8 },
+  { ip: 88, mac: '20:CF:30:67:89:AB', vendor: 'ASUS', name: '', off: 183 },
+  { ip: 95, mac: '00:15:5D:AA:BB:CC', vendor: 'Microsoft Hyper-V', name: 'vm-server.local', off: 62 },
+  { ip: 100, mac: '08:00:27:CD:EF:01', vendor: 'VirtualBox', name: 'dev-vm.local', off: 124 },
+  { ip: 102, mac: '30:B5:C2:FE:DC:BA', vendor: 'TP-Link', name: 'extender.local', off: 30 },
+  { ip: 110, mac: '52:54:00:11:22:33', vendor: 'QEMU/KVM', name: 'test-vm.local', off: 300 }
+];
+// what the rehearsed scans of the demo find, in turn
+const waiting = [
+  { ip: 133, mac: 'DC:A6:32:7A:10:4E', vendor: 'Raspberry Pi', name: '', ms: 1.3 },
+  { ip: 171, mac: '7E:41:0C:5B:22:90', vendor: 'Unknown', name: '', ms: 6.7 },
+  { ip: 204, mac: '2C:56:DC:0F:33:18', vendor: 'ASUS', name: 'visitor-laptop.local', ms: 3.9 }
+];
+// how many minutes ago, which host, and what happened to it
+const events = [
+  [3, 45, 'answered again, macbook-air.local'],
+  [30, 102, 'stopped answering, extender.local'],
+  [44, 67, 'is new on the network, maker unknown'],
+  [62, 95, 'stopped answering, vm-server.local'],
+  [75, 12, 'answered again, dns-filter.local'],
+  [124, 100, 'stopped answering, dev-vm.local'],
+  [183, 88, 'stopped answering'],
+  [195, 55, 'is new on the network, maker unknown']
+];
+// how many were online 23 hours ago, 22 hours ago and so on; the last hours follow the events above, and the count of now is added when it is drawn
+const before = [15, 14, 13, 12, 12, 12, 13, 14, 16, 18, 19, 20, 20, 19, 20, 21, 22, 21, 20, 19, 19, 18, 18];
+
+const el = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const address = h => '192.168.1.' + h.ip;
+const state = h => h.off ? 'offline' : h.fresh ? 'new' : 'online';
+const clock = ago => new Date(Date.now() - ago * 60000).toTimeString().slice(0, 5);
+const some = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+const seen = h => !h.off ? 'in the last scan' : h.off < 60 ? some(h.off, 'minute') + ' ago' : some(Math.floor(h.off / 60), 'hour') + ' ago';
+const word = { online: 'Online', offline: 'Offline', new: 'New' };
+
+function drawMap() {
+  const at = Object.fromEntries(hosts.map(h => [h.ip, h]));
+  el('map').innerHTML = Array.from({ length: 256 }, (_, i) => at[i]
+    ? `<button type="button" class="${state(at[i])}" data-ip="${address(at[i])}" title="${address(at[i])}, ${esc(at[i].name || at[i].vendor)}, ${word[state(at[i])].toLowerCase()}" aria-label="${address(at[i])}, ${esc(at[i].name || at[i].vendor)}, ${word[state(at[i])].toLowerCase()}"></button>`
+    : '<span></span>').join('');
+}
+function drawFigures() {
+  const on = hosts.filter(h => !h.off), times = on.map(h => h.ms).sort((a, b) => a - b);
+  el('figures').innerHTML = [['Hosts', hosts.length], ['Online', on.length], ['Offline', hosts.length - on.length], ['Typical answer', times[Math.floor(times.length / 2)].toFixed(1) + ' ms']]
+    .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('');
+}
+function drawEvents() {
+  const line = ([ago, ip, what]) => `<li><time>${clock(ago)}</time><span><b>192.168.1.${ip}</b> ${esc(what)}</span></li>`;
+  el('event-list').innerHTML = events.slice(0, 8).map(line).join('');
+  // only an arrival and a silence are worth a message, in the words of scan_once() in laneye/main.py
+  const message = ([ago, ip, what]) => {
+    const h = hosts.find(x => x.ip === ip), here = '192.168.1.' + ip;
+    return `<li><time>${clock(ago)}</time><pre>${esc(what.startsWith('is new') ? `New on the network: 1\n${here}, maker ${h.vendor} ${h.name}`.trimEnd() : `No longer answering: 1\n${here}`)}</pre></li>`;
+  };
+  el('message-list').innerHTML = events.filter(e => !e[2].startsWith('answered')).map(message).join('');
+}
+function drawVendors() {
+  const count = {};
+  hosts.forEach(h => { count[h.vendor] = (count[h.vendor] || 0) + 1; });
+  const list = Object.entries(count).sort((a, b) => b[1] - a[1]), many = list.filter(v => v[1] > 1), once = list.length - many.length;
+  const most = many[0][1];
+  el('vendor-once').textContent = once ? (once === 1 ? '1 more maker has one host.' : `${once} more makers have one host each.`) : '';
+  el('vendor-list').innerHTML = many.map(([name, n]) => `<li><span>${esc(name)}</span><span class="track"><span style="width:${n / most * 100}%"></span></span><b>${n}</b></li>`).join('');
+}
+function drawHosts() {
+  const q = el('find').value.trim().toLowerCase();
+  const list = hosts.filter(h => !q || [address(h), h.mac, h.vendor, h.name].join(' ').toLowerCase().includes(q)).sort((a, b) => a.ip - b.ip);
+  el('host-rows').innerHTML = list.length ? list.map(h => `<tr>
+    <td class="state is-${state(h)}">${word[state(h)]}</td><td class="whole ip">${address(h)}</td><td class="name">${h.name ? esc(h.name) : '<span class="dim">no name</span>'}</td><td class="maker">${esc(h.vendor)}</td>
+    <td class="whole mac">${h.mac}</td><td class="whole ms">${h.off ? '' : h.ms.toFixed(1) + ' ms'}</td><td class="whole seen">${seen(h)}</td></tr>`).join('') : '<tr class="none"><td colspan="7" class="dim">No host matches</td></tr>';
+}
+function drawDay() {
+  const counts = [...before, hosts.filter(h => !h.off).length], most = Math.max(...counts), last = counts.length - 1;
+  el('hours').innerHTML = counts.map((n, i) => `<span style="height:${n / most * 100}%" title="${i === last ? 'now' : some(last - i, 'hour') + ' ago'}, ${n} hosts"></span>`).join('');
+  el('hours').setAttribute('aria-label', `Hosts online in each of the last 24 hours, between ${Math.min(...counts)} and ${most}`);
+}
+function draw() { drawMap(); drawFigures(); drawEvents(); drawVendors(); drawHosts(); drawDay(); }
+
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function show(name) {
+  tabs.forEach(t => {
+    const on = t.getAttribute('aria-controls') === name;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    el(t.getAttribute('aria-controls')).hidden = !on;
+  });
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => show(t.getAttribute('aria-controls')));
+  t.addEventListener('keydown', e => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const next = tabs[(i + step + tabs.length) % tabs.length];
+    next.click(); next.focus();
+  });
+});
+
+function say(words) {
+  const t = el('toast');
+  t.textContent = words; t.classList.add('show');
+  clearTimeout(say.timer); say.timer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+el('scan').addEventListener('click', () => {
+  const b = el('scan');
+  b.disabled = true; b.textContent = 'Scanning...';
+  setTimeout(() => {
+    b.disabled = false; b.textContent = 'Scan again';
+    hosts.forEach(h => { h.fresh = false; });
+    const found = waiting.shift();
+    if (found) {
+      hosts.push({ ...found, fresh: true });
+      events.unshift([0, found.ip, 'is new on the network, ' + (found.vendor === 'Unknown' ? 'maker unknown' : 'made by ' + found.vendor)]);
+    }
+    draw();
+    say(found ? `${address(found)} is new on the network` : 'Nothing new on the network');
+  }, 2200);
+});
+el('save').addEventListener('click', () => {
+  // the columns and the times of /api/export/csv
+  const time = h => new Date(Date.now() - (h.off || 0) * 60000).toISOString();
+  const rows = ['ip,mac,vendor,hostname,status,last_seen', ...hosts.map(h => [address(h), h.mac, h.vendor, h.name, h.off ? 'offline' : 'online', time(h)].join(','))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }));
+  a.download = 'laneye-hosts.csv'; a.click();
+  say(`Saved ${hosts.length} hosts`);
+});
+el('map').addEventListener('click', e => {
+  const b = e.target.closest('[data-ip]');
+  if (!b) return;
+  el('find').value = b.dataset.ip; drawHosts(); show('hosts');
+});
+el('find').addEventListener('input', drawHosts);
+// the tour walks through the overview
+document.addEventListener('click', e => { if (e.target.closest('[data-tour]')) show('overview'); }, true);
+draw();
+</script>
+<!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="../about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">LANEye عمل مستقل لعلي العنزي، وهذه الصفحة عرض بأجهزة وهمية لا يفحص شيئا، أما الأداة نفسها فترسل طلبات ARP إلى كل عنوان في الشبكة الفرعية، فلا تشغلها إلا على شبكات تملكها أو معك إذن مكتوب بفحصها.</span><span data-l="en" lang="en" dir="ltr">LANEye is independent work by Ali AlEnezi. This page is a demo with made-up hosts and scans nothing. The tool itself sends ARP requests to every address of a subnet, so run it only on networks you own or have written permission to test.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at="#scan" hidden><h2><span data-l="ar" lang="ar" dir="rtl">جرب فحصا</span><span data-l="en" lang="en" dir="ltr">Try a scan</span></h2><p><span data-l="ar" lang="ar" dir="rtl">في هذا العرض يضيف كل فحص جهازا وهميا، فترى في الأقسام التالية كيف يظهر الجديد.</span><span data-l="en" lang="en" dir="ltr">In this demo each scan adds a made-up host, and the parts below show it appear.</span></p></div>
+      <div class="sq-step" data-at="#tabs" hidden><h2><span data-l="ar" lang="ar" dir="rtl">أربعة عروض</span><span data-l="en" lang="en" dir="ltr">Four views</span></h2><p><span data-l="ar" lang="ar" dir="rtl">نظرة عامة، ثم قائمة الأجهزة، ثم التنبيهات، ثم الإعدادات.</span><span data-l="en" lang="en" dir="ltr">The overview, the list of hosts, the alerts and the settings.</span></p></div>
+      <div class="sq-step" data-at="#subnet" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الشبكة عنوانا عنوانا</span><span data-l="en" lang="en" dir="ltr">The subnet, address by address</span></h2><p><span data-l="ar" lang="ar" dir="rtl">لكل عنوان بلاطة، فاضغط أي بلاطة عليها حذاء لتعرف الجهاز الذي خلفها.</span><span data-l="en" lang="en" dir="ltr">Every address has its tile. Press one with shoes on it to see the host behind it.</span></p></div>
+      <div class="sq-step" data-at="#figures" hidden><h2><span data-l="ar" lang="ar" dir="rtl">الأعداد الآن</span><span data-l="en" lang="en" dir="ltr">The count now</span></h2><p><span data-l="ar" lang="ar" dir="rtl">كم جهازا سجل، وكم منها يجيب، وكم يستغرق جوابها عادة.</span><span data-l="en" lang="en" dir="ltr">How many hosts are on record, how many answer, and how long an answer usually takes.</span></p></div>
+      <div class="sq-step" data-at="#events" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تغير</span><span data-l="en" lang="en" dir="ltr">What changed</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أجهزة ظهرت أول مرة وأخرى توقفت عن الإجابة، والأحدث في الأعلى.</span><span data-l="en" lang="en" dir="ltr">Hosts seen for the first time and hosts that stopped answering, the latest first.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="../about/guide.js" data-key="laneye-notice" defer></script>
+<!-- /guide -->
+</body>
+</html>
