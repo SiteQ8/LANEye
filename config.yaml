@@ -20,10 +20,7 @@ server:
 # Fill in a channel, then list its name under channels
 notifications:
   enabled: true
-  channels:
-    - telegram
-    - slack
-    - webhook
+  channels: []                      # such as [telegram, slack, discord, webhook, email]
 
   telegram:
     bot_token: "YOUR_BOT_TOKEN"
@@ -36,15 +33,15 @@ notifications:
     webhook_url: "https://discord.com/api/webhooks/YOUR/DISCORD/WEBHOOK"
 
   webhook:
-    url: "https://your-webhook-url.com/laneye"
+    url: "https://example.com/laneye"
 
   email:
-    smtp_host: smtp.gmail.com
+    smtp_host: smtp.example.com
     smtp_port: 587
-    username: "your-email@gmail.com"
+    username: "you@example.com"
     password: "your-app-password"
-    from: "laneye@yourdomain.com"
-    to: "admin@yourdomain.com"
+    from: "laneye@example.com"
+    to: "admin@example.com"
 
 # Every scan is also sent to Elasticsearch when this is on
 elk:

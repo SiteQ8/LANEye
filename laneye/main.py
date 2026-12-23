@@ -264,6 +264,8 @@ async def lifespan(app: FastAPI):
     await db.initialize()
     scan_task = asyncio.create_task(background_scan_loop())
     logger.info("LANEye started, scanning in the background")
+    if notifier.enabled and not notifier.channels:
+        logger.info("No channel is listed in config.yaml, so what is found is kept here and no message leaves")
     yield
     if scan_task:
         scan_task.cancel()

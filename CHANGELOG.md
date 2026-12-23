@@ -5,6 +5,10 @@
 - Another device on a known address is reported as new. Before, LANEye compared addresses alone, so a stranger that took the address of the printer went unnoticed
 - A scan started by hand sends a message about the new devices it finds. Before, it wrote them down in silence, and the scan in the background then took them for known
 - The hosts of another subnet, scanned by hand, are no longer reported as gone a minute later
+- A message that Telegram, Slack, Discord or a webhook refuses is written down as failed. Before, the log said it was sent
+- No channel is on until you list it. Before, the sample settings sent the first message to addresses that were never filled in
+- A device whose name holds `<` can no longer spoil the message about it on Telegram
+- The libraries are at their versions of December 2026, which need Python 3.11 or later
 
 ## 1.2.0, 22 December 2026
 

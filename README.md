@@ -33,7 +33,7 @@ cd LANEye
 docker compose up -d
 ```
 
-Without Docker, with Python 3.9 or later:
+Without Docker, with Python 3.11 or later:
 
 ```bash
 sudo apt install libpcap-dev
@@ -65,7 +65,7 @@ They are in [config.yaml](config.yaml), where each line says what it does. The o
 | `database.path` | `/data/laneye.db` | Where the hosts are kept |
 | `server.host` | `127.0.0.1` | The address it answers on. `0.0.0.0` opens it to the network and needs a token |
 | `server.token` | empty | Once it is set, every call has to carry it |
-| `notifications.channels` | telegram, slack, webhook | The channels to use, once each is filled in |
+| `notifications.channels` | none | The channels to use, such as `[telegram, slack]`, once each is filled in |
 | `elk.enabled` | `false` | Whether each scan is sent to Elasticsearch |
 
 ## From another machine
